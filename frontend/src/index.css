@@ -1,1 +1,320 @@
 @import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  --bg-page: #f3f4f6;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #eceef2;
+  --bg-tint: rgb(255 77 31 / 0.12);
+  --bg-glass: rgb(255 255 255 / 0.62);
+  --bg-footer: #e9ebef;
+  --border-default: #e0e3e8;
+  --border-glass: rgb(17 19 23 / 0.08);
+  --border-footer: #d3d7de;
+  --text-primary: #111317;
+  --text-muted: #5a616e;
+  --text-footer-muted: #4e5562;
+  --text-on-primary: #f3f4f6;
+  --accent: #ff4d1f;
+  --accent-text: #c2370f;
+  --on-accent: #1a0a05;
+  --tab-bar-bg: rgb(255 255 255 / 0.6);
+  --tab-bar-border: rgb(255 255 255 / 0.85);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-page: #0c0d10;
+  --bg-surface: #15171c;
+  --bg-surface-2: #1d2027;
+  --bg-tint: rgb(255 90 46 / 0.16);
+  --bg-glass: rgb(18 20 25 / 0.58);
+  --bg-footer: #08090b;
+  --border-default: #272b33;
+  --border-glass: rgb(255 255 255 / 0.09);
+  --border-footer: #22262d;
+  --text-primary: #f1f2f4;
+  --text-muted: #9aa1ad;
+  --text-footer-muted: #9aa1ad;
+  --text-on-primary: #0c0d10;
+  --accent: #ff5a2e;
+  --accent-text: #ff8a66;
+  --on-accent: #1a0a05;
+  --tab-bar-bg: rgb(24 26 32 / 0.6);
+  --tab-bar-border: rgb(255 255 255 / 0.1);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded", "Onest", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-surface-2: var(--bg-surface-2);
+  --color-tint: var(--bg-tint);
+  --color-glass: var(--bg-glass);
+  --color-footer: var(--bg-footer);
+  --color-line: var(--border-default);
+  --color-line-glass: var(--border-glass);
+  --color-line-footer: var(--border-footer);
+  --color-fg: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-footer-muted: var(--text-footer-muted);
+  --color-on-primary: var(--text-on-primary);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-tab-bar: var(--tab-bar-bg);
+  --color-tab-bar-line: var(--tab-bar-border);
+
+  --color-series-f1: #e8392b;
+  --color-series-motogp: #8b5cf6;
+  --color-series-wec: #0ea5e9;
+  --color-series-wsbk: #f59e0b;
+  --color-series-dtm: #64748b;
+  --color-series-imsa: #10b981;
+  --color-series-indycar: #ec4899;
+  --color-series-gtwc: #14b8a6;
+  --color-fastest-lap: #7c3aed;
+}
+
+@utility type-display-2xl {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 54px;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+@utility type-display-hero {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 46px;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+@utility type-display-h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+@utility type-display-xl {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 38px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+@utility type-display-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+@utility type-display-l {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+@utility type-display-m {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+@utility type-display-s {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+@utility type-display-xs {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+@utility type-logo {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+@utility type-heading-l {
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+@utility type-heading-m {
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+@utility type-heading-s {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+@utility type-body {
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@utility type-body-semibold {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@utility type-body-bold {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@utility type-body-s {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@utility type-body-s-medium {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@utility type-body-s-semibold {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@utility type-caption {
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@utility type-caption-semibold {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@utility type-caption-s {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@utility type-caption-s-bold {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@utility type-label {
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@utility type-mono-display {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1;
+}
+
+@utility type-mono-price {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+@utility type-mono-countdown {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+@utility type-mono-l {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+@utility type-mono-m {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+@utility type-mono-s {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@utility type-mono-s-bold {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@utility type-mono-xs {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
