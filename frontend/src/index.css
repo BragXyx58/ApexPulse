@@ -293,6 +293,20 @@
   line-height: 1.5;
 }
 
+@utility type-mono-s-medium {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@utility type-mono-xs-bold {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 @utility type-mono-xs {
   font-family: var(--font-mono);
   font-weight: 400;

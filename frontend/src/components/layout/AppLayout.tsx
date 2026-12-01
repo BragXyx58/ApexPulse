@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useMatch } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { cx } from '../../lib/cx'
 import Footer from './Footer'
@@ -8,11 +8,14 @@ import TabBar from './TabBar'
 
 export default function AppLayout() {
   const { user, ready } = useAuth()
+  const home = useMatch('/')
 
   return (
-    <div className={cx('flex min-h-dvh flex-col', user && 'pb-[calc(106px+env(safe-area-inset-bottom))] lg:pb-0')}>
+    <div
+      className={cx('relative flex min-h-dvh flex-col', user && 'pb-[calc(106px+env(safe-area-inset-bottom))] lg:pb-0')}
+    >
       <Header />
-      <MobileHeader />
+      <MobileHeader overlay={Boolean(home)} />
       <main className="flex-1">{ready && <Outlet />}</main>
       <Footer />
       {user && <TabBar />}

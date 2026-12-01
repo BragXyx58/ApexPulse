@@ -23,3 +23,34 @@ export type Series = {
   color: string
   logo_url: string
 }
+
+export type EventSession = {
+  id: number
+  type: string
+  name: string
+  start_time: string | null
+  is_tba: boolean
+}
+
+export type Circuit = {
+  name: string
+  locality: string
+  country: string
+}
+
+export type CalendarEvent = {
+  id: number
+  series: string
+  name: string
+  season: number
+  round: number
+  start_date: string
+  end_date: string
+  is_cancelled: boolean
+  circuit: Circuit | null
+  sessions: EventSession[]
+}
+
+export type EventDetail = Omit<CalendarEvent, 'series'> & { series: Series }
+
+export type SearchResult = Omit<CalendarEvent, 'round' | 'is_cancelled' | 'sessions'>
