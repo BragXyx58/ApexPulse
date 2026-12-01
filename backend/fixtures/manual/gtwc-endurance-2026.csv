@@ -1,0 +1,17 @@
+series,season,round,event,start_date,end_date,circuit,country,session,type,start_utc
+gtwc,2026,1,Paul Ricard (Endurance Cup),2026-04-11,2026-04-12,Circuit Paul Ricard,France,Qualifying,QUALIFYING,2026-04-11T10:05:00Z
+gtwc,2026,1,Paul Ricard (Endurance Cup),2026-04-11,2026-04-12,Circuit Paul Ricard,France,Race,RACE,2026-04-11T16:00:00Z
+gtwc,2026,2,Monza (Endurance Cup),2026-05-30,2026-05-31,Monza Circuit,Italy,Free Practice 1,FP1,2026-05-30T07:00:00Z
+gtwc,2026,2,Monza (Endurance Cup),2026-05-30,2026-05-31,Monza Circuit,Italy,Free Practice 2,FP2,2026-05-30T12:25:00Z
+gtwc,2026,2,Monza (Endurance Cup),2026-05-30,2026-05-31,Monza Circuit,Italy,Qualifying,QUALIFYING,2026-05-31T07:50:00Z
+gtwc,2026,2,Monza (Endurance Cup),2026-05-30,2026-05-31,Monza Circuit,Italy,Race,RACE,2026-05-31T13:30:00Z
+gtwc,2026,3,Spa 24 Hours (Endurance Cup),2026-06-25,2026-06-28,Circuit de Spa-Francorchamps,Belgium,Free Practice 1,FP1,2026-06-25T08:00:00Z
+gtwc,2026,3,Spa 24 Hours (Endurance Cup),2026-06-25,2026-06-28,Circuit de Spa-Francorchamps,Belgium,Qualifying,QUALIFYING,2026-06-25T17:45:00Z
+gtwc,2026,3,Spa 24 Hours (Endurance Cup),2026-06-25,2026-06-28,Circuit de Spa-Francorchamps,Belgium,Superpole,QUALIFYING,2026-06-26T13:05:00Z
+gtwc,2026,3,Spa 24 Hours (Endurance Cup),2026-06-25,2026-06-28,Circuit de Spa-Francorchamps,Belgium,Race,RACE,2026-06-27T14:30:00Z
+gtwc,2026,4,Nürburgring (Endurance Cup),2026-08-29,2026-08-30,Nürburgring,Germany,Qualifying,QUALIFYING,2026-08-30T07:45:00Z
+gtwc,2026,4,Nürburgring (Endurance Cup),2026-08-29,2026-08-30,Nürburgring,Germany,Race,RACE,2026-08-30T13:00:00Z
+gtwc,2026,5,Portimão (Endurance Cup),2026-10-16,2026-10-17,Algarve International Circuit,Portugal,Free Practice 1,FP1,2026-10-16T07:45:00Z
+gtwc,2026,5,Portimão (Endurance Cup),2026-10-16,2026-10-17,Algarve International Circuit,Portugal,Free Practice 2,FP2,2026-10-16T11:45:00Z
+gtwc,2026,5,Portimão (Endurance Cup),2026-10-16,2026-10-17,Algarve International Circuit,Portugal,Qualifying,QUALIFYING,2026-10-16T16:55:00Z
+gtwc,2026,5,Portimão (Endurance Cup),2026-10-16,2026-10-17,Algarve International Circuit,Portugal,Race,RACE,2026-10-17T16:00:00Z
