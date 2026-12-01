@@ -1,0 +1,37 @@
+import { useAuth } from '../auth/useAuth'
+import { pageWidth } from '../components/layout/page'
+import AccountCard from '../components/settings/AccountCard'
+import CalendarFeedCard from '../components/settings/CalendarFeedCard'
+import DeleteAccountCard from '../components/settings/DeleteAccountCard'
+import FavoritesCard from '../components/settings/FavoritesCard'
+import PasswordCard from '../components/settings/PasswordCard'
+import ThemeCard from '../components/settings/ThemeCard'
+import TimezoneCard from '../components/settings/TimezoneCard'
+import { cx } from '../lib/cx'
+
+export default function SettingsPage() {
+  const { user } = useAuth()
+
+  if (!user) {
+    return null
+  }
+
+  return (
+    <div className={cx(pageWidth, 'flex flex-col gap-6 pt-6 pb-16 lg:pt-7')}>
+      <h1 className="type-display-title text-fg">Settings</h1>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          <AccountCard />
+          <TimezoneCard user={user} />
+          <FavoritesCard />
+          <ThemeCard />
+        </div>
+        <div className="flex flex-col gap-5">
+          <CalendarFeedCard />
+          <PasswordCard />
+          <DeleteAccountCard />
+        </div>
+      </div>
+    </div>
+  )
+}

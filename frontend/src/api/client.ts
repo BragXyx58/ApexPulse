@@ -28,6 +28,10 @@ function refreshAccess() {
       return data.access
     })
     .catch(() => {
+      const current = getTokens()
+      if (current && current.refresh !== tokens.refresh) {
+        return current.access
+      }
       clearTokens()
       return null
     })

@@ -16,3 +16,10 @@ export type ApiError = {
   code: string
   fields?: Record<string, string[]>
 }
+
+export type Series = {
+  code: string
+  name: string
+  color: string
+  logo_url: string
+}

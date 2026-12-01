@@ -23,8 +23,15 @@ export function clearTokens() {
 }
 
 export function onTokensChange(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) {
+      listener()
+    }
+  }
   listeners.add(listener)
+  window.addEventListener('storage', onStorage)
   return () => {
     listeners.delete(listener)
+    window.removeEventListener('storage', onStorage)
   }
 }

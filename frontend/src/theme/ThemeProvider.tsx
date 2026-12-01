@@ -12,18 +12,19 @@ function save(theme: Theme) {
 }
 
 export default function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() =>
+  const [theme, setCurrent] = useState<Theme>(() =>
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   )
 
-  const toggle = useCallback(() => {
-    const next = theme === 'dark' ? 'light' : 'dark'
+  const setTheme = useCallback((next: Theme) => {
     document.documentElement.dataset.theme = next
     save(next)
-    setTheme(next)
-  }, [theme])
+    setCurrent(next)
+  }, [])
 
-  const value = useMemo(() => ({ theme, toggle }), [theme, toggle])
+  const toggle = useCallback(() => setTheme(theme === 'dark' ? 'light' : 'dark'), [theme, setTheme])
+
+  const value = useMemo(() => ({ theme, setTheme, toggle }), [theme, setTheme, toggle])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

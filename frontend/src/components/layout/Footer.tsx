@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../auth/useAuth'
 import { cx } from '../../lib/cx'
 import Logo from '../ui/Logo'
 import { pageWidth } from './page'
 
-const columns = [
+type FooterLink = { to: string; label: string; guest?: boolean }
+
+const columns: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Site',
     links: [
@@ -16,8 +19,8 @@ const columns = [
   {
     title: 'Account',
     links: [
-      { to: '/sign-in', label: 'Sign in' },
-      { to: '/sign-up', label: 'Create account' },
+      { to: '/sign-in', label: 'Sign in', guest: true },
+      { to: '/sign-up', label: 'Create account', guest: true },
       { to: '/settings', label: 'Profile' },
     ],
   },
@@ -30,6 +33,8 @@ const stripeGaps = [
 ]
 
 export default function Footer() {
+  const { user } = useAuth()
+
   return (
     <footer className="mt-6 bg-footer lg:mt-0">
       <div className="relative h-1.5 bg-accent" aria-hidden="true">
@@ -49,7 +54,7 @@ export default function Footer() {
             <div key={column.title} className="flex flex-1 flex-col gap-3 lg:w-[210px] lg:flex-none">
               <h2 className="type-body-s-semibold text-fg">{column.title}</h2>
               <ul className="flex flex-col gap-2">
-                {column.links.map((link) => (
+                {column.links.filter((link) => !(user && link.guest)).map((link) => (
                   <li key={link.to}>
                     <Link to={link.to} className="type-body-s text-footer-muted transition hover:text-fg">
                       {link.label}

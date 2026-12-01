@@ -2,4 +2,10 @@ import { createContext } from 'react'
 
 export type Theme = 'light' | 'dark'
 
-export const ThemeContext = createContext<{ theme: Theme; toggle: () => void } | null>(null)
+export type ThemeState = {
+  theme: Theme
+  setTheme: (theme: Theme) => void
+  toggle: () => void
+}
+
+export const ThemeContext = createContext<ThemeState | null>(null)
