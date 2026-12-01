@@ -1,0 +1,383 @@
+{
+  "info": {
+    "name": "ApexPulse - own API",
+    "description": "sign up → log in → change time zone → delete account",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "password",
+      "value": "Verstappen3!"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "access",
+      "value": ""
+    },
+    {
+      "key": "refresh",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/auth/register/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "auth",
+            "register",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\", \"timezone\": \"Europe/Kyiv\", \"series\": [\"f1\", \"wec\"], \"consent\": true}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"email\", `Test${Date.now()}@Example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"email saved in lower case\", () => pm.expect(data.user.email).to.eql(pm.collectionVariables.get(\"email\").toLowerCase()));",
+              "pm.collectionVariables.set(\"access\", data.access);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/auth/token/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "auth",
+            "token",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"access\", pm.response.json().access);",
+              "pm.collectionVariables.set(\"refresh\", pm.response.json().refresh);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Me",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/me/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"time zone from sign up\", () => pm.expect(pm.response.json().timezone).to.eql(\"Europe/Kyiv\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change timezone",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"timezone\": \"Europe/Prague\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"saved\", () => pm.expect(pm.response.json().timezone).to.eql(\"Europe/Prague\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Favorites",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/me/favorites/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "favorites",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"series from sign up\", () => pm.expect(pm.response.json().series).to.eql([\"f1\", \"wec\"]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fourth series",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/favorites/series/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "favorites",
+            "series",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"series\": [\"f1\", \"wec\", \"dtm\", \"imsa\"]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 favorite_series_limit\", () => {",
+              "    pm.response.to.have.status(403);",
+              "    pm.expect(pm.response.json().code).to.eql(\"favorite_series_limit\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete account",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"password\": \"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"204 deleted\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Old refresh is dead",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/auth/token/refresh/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "auth",
+            "token",
+            "refresh",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refresh\": \"{{refresh}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"401 after delete\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

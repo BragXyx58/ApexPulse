@@ -14,3 +14,7 @@ dist/
 .env
 .vscode/
 .idea/
+
+# Postman local workspace
+/.postman/
+/postman/
