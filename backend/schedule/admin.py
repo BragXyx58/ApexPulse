@@ -1,6 +1,9 @@
 from django.contrib import admin
+from django_celery_beat.models import ClockedSchedule, IntervalSchedule, SolarSchedule
 
 from .models import Circuit, Event, Series, Session, SyncRun
+
+admin.site.unregister([ClockedSchedule, IntervalSchedule, SolarSchedule])
 
 
 @admin.register(Series)
