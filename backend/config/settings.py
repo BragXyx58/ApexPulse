@@ -120,6 +120,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/min",
         "user": "120/min",
+        "auth": "10/min",
     },
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
 }

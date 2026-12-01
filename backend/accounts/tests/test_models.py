@@ -1,19 +1,21 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import IntegrityError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APITestCase
 
+from accounts.models import FavoriteSeries
 from schedule.models import Series
-
-from .models import FavoriteSeries
 
 User = get_user_model()
 
 PASSWORD = "Verstappen33!"
 
 
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 class LoginTests(APITestCase):
     def setUp(self):
+        cache.clear()
         self.user = User.objects.create_user(email="max@example.com", password=PASSWORD)
 
     def login(self, password=PASSWORD):

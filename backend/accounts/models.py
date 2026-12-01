@@ -6,6 +6,9 @@ from django.db import models
 
 
 class UserManager(DjangoUserManager):
+    def get_by_natural_key(self, email):
+        return self.get(email__iexact=email)
+
     def create_user(self, email, password=None, **extra_fields):
         username = extra_fields.pop("username", email)
         return super().create_user(username, email, password, **extra_fields)

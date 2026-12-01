@@ -1,0 +1,59 @@
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.db import transaction
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+from config.exceptions import FavoriteSeriesLimit
+
+from .models import FavoriteSeries
+
+
+def blacklist_all_tokens(user):
+    for token in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token)
+
+
+class FavoritesService:
+    FREE_SERIES_LIMIT = 3
+
+    def add_series(self, user, series):
+        if user.favorite_series.filter(series=series).exists():
+            return
+        if user.favorite_series.count() >= self.FREE_SERIES_LIMIT:
+            raise FavoriteSeriesLimit()
+        FavoriteSeries.objects.create(user=user, series=series)
+
+    @transaction.atomic
+    def set_series(self, user, series_list):
+        if len(series_list) > self.FREE_SERIES_LIMIT:
+            raise FavoriteSeriesLimit()
+        user.favorite_series.exclude(series__in=series_list).delete()
+        for series in series_list:
+            self.add_series(user, series)
+
+
+class AccountDeletionService:
+    @transaction.atomic
+    def delete(self, user):
+        blacklist_all_tokens(user)
+        user.delete()
+
+
+class PasswordResetService:
+    def send_link(self, user):
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
+        send_mail(
+            subject="Reset your ApexPulse password",
+            message=(
+                "Someone asked to reset the password for your ApexPulse account.\n\n"
+                f"To choose a new password, open this link:\n{link}\n\n"
+                "The link works once and expires in 3 days. If it wasn't you, just ignore this email."
+            ),
+            from_email=None,
+            recipient_list=[user.email],
+        )
