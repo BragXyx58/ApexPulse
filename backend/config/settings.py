@@ -121,6 +121,7 @@ REST_FRAMEWORK = {
         "anon": "60/min",
         "user": "120/min",
         "auth": "10/min",
+        "ics": "60/hour",
     },
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
 }
