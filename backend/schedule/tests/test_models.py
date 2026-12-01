@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from .models import Event, Series, Session
+from schedule.models import Event, Series, Session
 
 User = get_user_model()
 

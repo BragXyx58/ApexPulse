@@ -150,3 +150,6 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ApexPulse <no-reply@apexpulse.local>")
 
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+
+# --- Data sources ---
+THESPORTSDB_API_KEY = env("THESPORTSDB_API_KEY", default="123")
