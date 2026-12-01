@@ -1,0 +1,40 @@
+from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.http import Http404
+from rest_framework import exceptions
+from rest_framework.views import exception_handler as drf_exception_handler
+
+
+class PremiumRequired(exceptions.PermissionDenied):
+    default_detail = "This feature is available on Premium."
+    default_code = "premium_required"
+
+
+class FavoriteSeriesLimit(exceptions.PermissionDenied):
+    default_detail = "Free accounts can follow up to 3 series."
+    default_code = "favorite_series_limit"
+
+
+def exception_handler(exc, context):
+    if isinstance(exc, Http404):
+        exc = exceptions.NotFound()
+    elif isinstance(exc, DjangoPermissionDenied):
+        exc = exceptions.PermissionDenied()
+
+    response = drf_exception_handler(exc, context)
+    if response is None:
+        return response
+
+    if isinstance(exc, exceptions.ValidationError):
+        response.data = {
+            "detail": "Invalid input.",
+            "code": "invalid",
+            "fields": response.data,
+        }
+        return response
+
+    if isinstance(response.data, dict) and "detail" in response.data:
+        codes = exc.get_codes()
+        response.data.setdefault("code", codes if isinstance(codes, str) else exc.default_code)
+        if isinstance(exc, PremiumRequired):
+            response.data["pricing_url"] = "/pricing"
+    return response

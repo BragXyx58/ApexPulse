@@ -8,7 +8,6 @@ celery
 redis
 django-redis
 django-celery-beat
-fastf1
 matplotlib
 weasyprint
 requests

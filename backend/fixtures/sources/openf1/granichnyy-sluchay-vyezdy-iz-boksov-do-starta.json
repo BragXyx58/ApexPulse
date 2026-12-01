@@ -1,0 +1,92 @@
+[
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 10,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 77,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 11,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 18,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 30,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 1,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 14,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 12,
+    "pit_duration": null,
+    "stop_duration": null
+  },
+  {
+    "date": "2026-11-01T19:08:59.071000+00:00",
+    "session_key": 11404,
+    "meeting_key": 1298,
+    "lane_duration": null,
+    "lap_number": 1,
+    "driver_number": 41,
+    "pit_duration": null,
+    "stop_duration": null
+  }
+]
