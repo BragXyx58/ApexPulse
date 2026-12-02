@@ -10,6 +10,10 @@ export function fieldError(error: ApiError | null, ...names: string[]) {
   return undefined
 }
 
+export function mismatchError(field: string): ApiError {
+  return { detail: 'Invalid input.', code: 'invalid', fields: { [field]: ['Passwords do not match.'] } }
+}
+
 export function formError(error: ApiError | null) {
   if (!error) {
     return undefined

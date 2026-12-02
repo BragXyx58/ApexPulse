@@ -75,7 +75,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\", \"timezone\": \"Europe/Kyiv\", \"series\": [\"f1\", \"wec\"], \"consent\": true}",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\", \"password_confirm\": \"{{password}}\", \"timezone\": \"Europe/Kyiv\", \"series\": [\"f1\", \"wec\"], \"consent\": true}",
           "options": {
             "raw": {
               "language": "json"

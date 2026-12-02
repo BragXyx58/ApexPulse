@@ -4,6 +4,7 @@ import type { User } from '../types/api'
 export type SignUpData = {
   email: string
   password: string
+  password_confirm: string
   timezone: string
   series: string[]
   consent: boolean

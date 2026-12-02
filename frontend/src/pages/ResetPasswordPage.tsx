@@ -4,7 +4,7 @@ import { api, apiError } from '../api/client'
 import AuthLayout from '../components/auth/AuthLayout'
 import Button, { ButtonLink } from '../components/ui/Button'
 import TextField from '../components/ui/TextField'
-import { fieldError, formError } from '../lib/errors'
+import { fieldError, formError, mismatchError } from '../lib/errors'
 import type { ApiError } from '../types/api'
 
 export default function ResetPasswordPage() {
@@ -12,6 +12,7 @@ export default function ResetPasswordPage() {
   const uid = params.get('uid') ?? ''
   const token = params.get('token') ?? ''
   const [password, setPassword] = useState('')
+  const [passwordConfirm, setPasswordConfirm] = useState('')
   const [done, setDone] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [pending, setPending] = useState(false)
@@ -19,10 +20,19 @@ export default function ResetPasswordPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (password !== passwordConfirm) {
+      setError(mismatchError('new_password_confirm'))
+      return
+    }
     setPending(true)
     setError(null)
     try {
-      await api.post('/auth/password/reset/confirm/', { uid, token, new_password: password })
+      await api.post('/auth/password/reset/confirm/', {
+        uid,
+        token,
+        new_password: password,
+        new_password_confirm: passwordConfirm,
+      })
       setDone(true)
     } catch (err) {
       setError(apiError(err))
@@ -63,6 +73,16 @@ export default function ResetPasswordPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={fieldError(error, 'new_password') ?? (error?.code === 'invalid' ? undefined : formError(error))}
+          required
+        />
+        <TextField
+          label="Repeat new password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Same password again"
+          value={passwordConfirm}
+          onChange={(event) => setPasswordConfirm(event.target.value)}
+          error={fieldError(error, 'new_password_confirm')}
           required
         />
         <Button type="submit" variant="accent" size="xl" block disabled={pending} className="mt-1.5 h-13 lg:h-12">

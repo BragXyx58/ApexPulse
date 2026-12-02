@@ -32,9 +32,22 @@ class SeriesCodesField(serializers.ListField):
         return [series[code] for code in codes]
 
 
+class PasswordField(serializers.CharField):
+    def __init__(self, **kwargs):
+        kwargs.setdefault("write_only", True)
+        kwargs.setdefault("trim_whitespace", False)
+        super().__init__(**kwargs)
+
+
+def check_passwords_match(attrs, field, confirm_field):
+    if attrs[field] != attrs.pop(confirm_field):
+        raise serializers.ValidationError({confirm_field: ["Passwords do not match."]})
+
+
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    password = serializers.CharField(write_only=True)
+    password = PasswordField()
+    password_confirm = PasswordField()
     timezone = serializers.CharField(validators=[validate_timezone])
     series = SeriesCodesField(required=False, max_length=3)
     consent = serializers.BooleanField()
@@ -51,6 +64,7 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
+        check_passwords_match(attrs, "password", "password_confirm")
         try:
             password_validation.validate_password(attrs["password"], User(email=attrs["email"]))
         except DjangoValidationError as exc:
@@ -67,16 +81,10 @@ class MeSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "email", "consent_at", "date_joined"]
 
 
-class PasswordField(serializers.CharField):
-    def __init__(self, **kwargs):
-        kwargs.setdefault("write_only", True)
-        kwargs.setdefault("trim_whitespace", False)
-        super().__init__(**kwargs)
-
-
 class PasswordChangeSerializer(serializers.Serializer):
     old_password = PasswordField()
     new_password = PasswordField()
+    new_password_confirm = PasswordField()
 
     def validate_old_password(self, value):
         if not self.context["request"].user.check_password(value):
@@ -90,6 +98,10 @@ class PasswordChangeSerializer(serializers.Serializer):
             raise serializers.ValidationError(list(exc.messages))
         return value
 
+    def validate(self, attrs):
+        check_passwords_match(attrs, "new_password", "new_password_confirm")
+        return attrs
+
 
 class PasswordResetSerializer(serializers.Serializer):
     email = serializers.EmailField()
@@ -99,6 +111,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     uid = serializers.CharField()
     token = serializers.CharField()
     new_password = PasswordField()
+    new_password_confirm = PasswordField()
 
     def validate(self, attrs):
         try:
@@ -107,6 +120,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
             user = None
         if user is None or not default_token_generator.check_token(user, attrs["token"]):
             raise serializers.ValidationError({"token": ["The link is invalid or has expired."]})
+        check_passwords_match(attrs, "new_password", "new_password_confirm")
         try:
             password_validation.validate_password(attrs["new_password"], user)
         except DjangoValidationError as exc:

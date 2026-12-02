@@ -35,6 +35,7 @@ class RegisterTests(ApiTestCase):
         data = {
             "email": "Lando@Example.com",
             "password": PASSWORD,
+            "password_confirm": PASSWORD,
             "timezone": "Europe/Kyiv",
             "series": ["f1", "wec"],
             "consent": True,
@@ -78,9 +79,16 @@ class RegisterTests(ApiTestCase):
         self.assertIn("series", response.data["fields"])
 
     def test_weak_password(self):
-        response = self.client.post("/api/auth/register/", self.payload(password="12345678"), format="json")
+        payload = self.payload(password="12345678", password_confirm="12345678")
+        response = self.client.post("/api/auth/register/", payload, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("password", response.data["fields"])
+        self.assertFalse(User.objects.exists())
+
+    def test_passwords_must_match(self):
+        response = self.client.post("/api/auth/register/", self.payload(password_confirm="Norris4444!"), format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password_confirm", response.data["fields"])
         self.assertFalse(User.objects.exists())
 
     def test_login_ignores_email_case(self):
@@ -140,7 +148,8 @@ class PasswordTests(ApiTestCase):
         old = self.login(self.user)
         uid, token = self.reset_link()
         response = self.client.post(
-            "/api/auth/password/reset/confirm/", {"uid": uid, "token": token, "new_password": "Norris4444!"}
+            "/api/auth/password/reset/confirm/",
+            {"uid": uid, "token": token, "new_password": "Norris4444!", "new_password_confirm": "Norris4444!"},
         )
         self.assertEqual(response.status_code, 204)
         self.user.refresh_from_db()
@@ -149,16 +158,27 @@ class PasswordTests(ApiTestCase):
 
     def test_link_works_once(self):
         uid, token = self.reset_link()
-        data = {"uid": uid, "token": token, "new_password": "Norris4444!"}
+        data = {"uid": uid, "token": token, "new_password": "Norris4444!", "new_password_confirm": "Norris4444!"}
         self.client.post("/api/auth/password/reset/confirm/", data)
-        response = self.client.post("/api/auth/password/reset/confirm/", {**data, "new_password": "Piastri81!x"})
+        again = {**data, "new_password": "Piastri81!x", "new_password_confirm": "Piastri81!x"}
+        response = self.client.post("/api/auth/password/reset/confirm/", again)
         self.assertEqual(response.status_code, 400)
         self.assertIn("token", response.data["fields"])
+
+    def test_reset_passwords_must_match(self):
+        uid, token = self.reset_link()
+        data = {"uid": uid, "token": token, "new_password": "Norris4444!", "new_password_confirm": "Norris4444"}
+        response = self.client.post("/api/auth/password/reset/confirm/", data)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("new_password_confirm", response.data["fields"])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))
 
     def test_change_password(self):
         old = self.login(self.user)
         response = self.client.post(
-            "/api/auth/password/change/", {"old_password": PASSWORD, "new_password": "Norris4444!"}
+            "/api/auth/password/change/",
+            {"old_password": PASSWORD, "new_password": "Norris4444!", "new_password_confirm": "Norris4444!"},
         )
         self.assertEqual(response.status_code, 200)
         self.user.refresh_from_db()
@@ -170,10 +190,22 @@ class PasswordTests(ApiTestCase):
     def test_change_with_wrong_old_password(self):
         self.login(self.user)
         response = self.client.post(
-            "/api/auth/password/change/", {"old_password": "wrong", "new_password": "Norris4444!"}
+            "/api/auth/password/change/",
+            {"old_password": "wrong", "new_password": "Norris4444!", "new_password_confirm": "Norris4444!"},
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("old_password", response.data["fields"])
+
+    def test_change_passwords_must_match(self):
+        self.login(self.user)
+        response = self.client.post(
+            "/api/auth/password/change/",
+            {"old_password": PASSWORD, "new_password": "Norris4444!", "new_password_confirm": "Norris4444"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("new_password_confirm", response.data["fields"])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))
 
 
 class MeTests(ApiTestCase):

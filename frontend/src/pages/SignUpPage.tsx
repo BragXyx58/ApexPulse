@@ -9,7 +9,7 @@ import ComboboxField from '../components/ui/ComboboxField'
 import SeriesPicker from '../components/ui/SeriesPicker'
 import TextField from '../components/ui/TextField'
 import { useSeries } from '../hooks/useSeries'
-import { fieldError, formError } from '../lib/errors'
+import { fieldError, formError, mismatchError } from '../lib/errors'
 import { FREE_SERIES_LIMIT } from '../lib/series'
 import { detectTimezone, timezoneOptions } from '../lib/timezones'
 import type { ApiError } from '../types/api'
@@ -21,6 +21,7 @@ export default function SignUpPage() {
   const zones = useMemo(() => timezoneOptions(detected), [detected])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordConfirm, setPasswordConfirm] = useState('')
   const [timezone, setTimezone] = useState(detected)
   const [picked, setPicked] = useState<string[]>([])
   const [consent, setConsent] = useState(false)
@@ -29,10 +30,21 @@ export default function SignUpPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (password !== passwordConfirm) {
+      setError(mismatchError('password_confirm'))
+      return
+    }
     setPending(true)
     setError(null)
     try {
-      await signUp({ email: email.trim(), password, timezone, series: picked, consent })
+      await signUp({
+        email: email.trim(),
+        password,
+        password_confirm: passwordConfirm,
+        timezone,
+        series: picked,
+        consent,
+      })
     } catch (err) {
       setError(apiError(err))
       setPending(false)
@@ -73,6 +85,16 @@ export default function SignUpPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={fieldError(error, 'password')}
+          required
+        />
+        <TextField
+          label="Repeat password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Same password again"
+          value={passwordConfirm}
+          onChange={(event) => setPasswordConfirm(event.target.value)}
+          error={fieldError(error, 'password_confirm')}
           required
         />
         <ComboboxField
