@@ -3,6 +3,7 @@ import uuid
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.db import models
+from django.utils import timezone as tz
 
 
 class UserManager(DjangoUserManager):
@@ -23,11 +24,19 @@ class User(AbstractUser):
     timezone = models.CharField(max_length=64, default="UTC")
     ics_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     consent_at = models.DateTimeField(null=True, blank=True)
+    theme_constructor = models.ForeignKey(
+        "f1.Constructor", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
 
     objects = UserManager()
+
+    def is_premium(self):
+        return self.subscriptions.filter(
+            status__in=["ACTIVE", "CANCELLED"], next_charge_at__gt=tz.now()
+        ).exists()
 
 
 class FavoriteSeries(models.Model):
@@ -44,3 +53,29 @@ class FavoriteSeries(models.Model):
 
     def __str__(self):
         return f"{self.user} → {self.series}"
+
+
+class FavoriteDriver(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="favorite_drivers")
+    driver = models.ForeignKey("f1.Driver", on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "driver"], name="unique_favorite_driver"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} → {self.driver}"
+
+
+class FavoriteConstructor(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="favorite_constructors")
+    constructor = models.ForeignKey("f1.Constructor", on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "constructor"], name="unique_favorite_constructor"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} → {self.constructor}"

@@ -89,6 +89,10 @@ class UserAdminTests(TestCase):
                 "usable_password": "true",
                 "favorite_series-TOTAL_FORMS": 0,
                 "favorite_series-INITIAL_FORMS": 0,
+                "favorite_drivers-TOTAL_FORMS": 0,
+                "favorite_drivers-INITIAL_FORMS": 0,
+                "favorite_constructors-TOTAL_FORMS": 0,
+                "favorite_constructors-INITIAL_FORMS": 0,
             },
         )
         self.assertEqual(response.status_code, 302)
