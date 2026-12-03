@@ -46,6 +46,40 @@ class JolpicaClient:
     def calendar(self, season):
         return self.http.get_json(f"{self.base_url}/{season}.json", {"limit": 100})
 
+    def results(self, season, round, kind="results"):
+        return self.http.get_json(f"{self.base_url}/{season}/{round}/{kind}.json", {"limit": 100})
+
+    def standings(self, season, round=None, kind="driverStandings"):
+        path = f"{season}/{round}" if round else str(season)
+        return self.http.get_json(f"{self.base_url}/{path}/{kind}.json", {"limit": 100})
+
+    def driver_seasons(self, driver_id):
+        return self.http.get_json(f"{self.base_url}/drivers/{driver_id}/seasons.json", {"limit": 100})
+
+
+class OpenF1Client:
+    base_url = "https://api.openf1.org/v1"
+
+    def __init__(self, http=None):
+        self.http = http or HttpClient(min_interval_s=2)
+
+    def sessions(self, year):
+        return self._get("sessions", {"year": year})
+
+    def session_result(self, session_key):
+        return self._get("session_result", {"session_key": session_key})
+
+    def drivers(self, session_key):
+        return self._get("drivers", {"session_key": session_key})
+
+    def _get(self, path, params):
+        try:
+            return self.http.get_json(f"{self.base_url}/{path}", params)
+        except requests.HTTPError as exc:
+            if exc.response is not None and exc.response.status_code == 404:
+                return []
+            raise
+
 
 class TheSportsDBClient:
     base_url = "https://www.thesportsdb.com/api/v1/json"

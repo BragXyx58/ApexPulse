@@ -4,9 +4,8 @@ from decimal import Decimal
 from django.db import IntegrityError
 from django.test import TestCase
 
+from f1.models import Constructor, Driver, SessionResult
 from schedule.models import Event, Series, Session
-
-from .models import Constructor, Driver, SessionResult
 
 
 class SessionResultTests(TestCase):

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "2bcdff5e-5234-49dd-884a-ebccf97919ac",
     "name": "ApexPulse — источники данных",
-    "description": "Проверка внешних API ApexPulse. Тесты сверяют структуру ответа, а не значения, поэтому работают и после новых гонок.\n\nЗапуск: Runner по одной папке. TheSportsDB с задержкой 6000 мс, OpenF1 1000 мс.\nОтветы, нужные для фикстур: Send → Save Response → Save as example.",
+    "description": "Проверка внешних API ApexPulse. Тесты сверяют структуру ответа, а не значения, поэтому работают и после новых гонок.\n\nЗапуск: Runner по одной папке. TheSportsDB с задержкой 6000 мс, OpenF1 2000 мс (не больше 30 запросов в минуту).\nОтветы, нужные для фикстур: Send → Save Response → Save as example.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "42921330"
   },
@@ -310,6 +310,84 @@
           ]
         },
         {
+          "name": "Квалификация этапа (первые 5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rows = pm.response.json().MRData.RaceTable.Races[0].QualifyingResults;",
+                  "pm.test(\"Есть строки квалификации\", () => pm.expect(rows.length).to.be.above(0));",
+                  "pm.test(\"У каждого есть Q1 и позиция\", () => rows.forEach(x => pm.expect(x).to.include.keys(\"position\", \"Driver\", \"Q1\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{jolpica}}/{{season}}/{{f1_round}}/qualifying.json?limit=5",
+              "host": [
+                "{{jolpica}}"
+              ],
+              "path": [
+                "{{season}}",
+                "{{f1_round}}",
+                "qualifying.json"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Квалификация этапа (первые 5)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{jolpica}}/{{season}}/{{f1_round}}/qualifying.json?limit=5",
+                  "host": [
+                    "{{jolpica}}"
+                  ],
+                  "path": [
+                    "{{season}}",
+                    "{{f1_round}}",
+                    "qualifying.json"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 19:58:12 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\"MRData\":{\"xmlns\":\"\",\"series\":\"f1\",\"url\":\"https://api.jolpi.ca/ergast/f1/2026/19/qualifying.json\",\"limit\":\"5\",\"offset\":\"0\",\"total\":\"22\",\"RaceTable\":{\"season\":\"2026\",\"round\":\"19\",\"Races\":[{\"season\":\"2026\",\"round\":\"19\",\"url\":\"https://en.wikipedia.org/wiki/2026_Mexico_City_Grand_Prix\",\"raceName\":\"Mexico City Grand Prix\",\"Circuit\":{\"circuitId\":\"rodriguez\",\"url\":\"https://en.wikipedia.org/wiki/Aut%C3%B3dromo_Hermanos_Rodr%C3%ADguez\",\"circuitName\":\"Autódromo Hermanos Rodríguez\",\"Location\":{\"lat\":\"19.4042\",\"long\":\"-99.0907\",\"locality\":\"Mexico City\",\"country\":\"Mexico\"}},\"date\":\"2026-11-01\",\"time\":\"20:00:00Z\",\"QualifyingResults\":[{\"number\":\"44\",\"position\":\"1\",\"Driver\":{\"driverId\":\"hamilton\",\"permanentNumber\":\"44\",\"code\":\"HAM\",\"url\":\"http://en.wikipedia.org/wiki/Lewis_Hamilton\",\"givenName\":\"Lewis\",\"familyName\":\"Hamilton\",\"dateOfBirth\":\"1985-01-07\",\"nationality\":\"British\"},\"Constructor\":{\"constructorId\":\"ferrari\",\"url\":\"https://en.wikipedia.org/wiki/Scuderia_Ferrari\",\"name\":\"Ferrari\",\"nationality\":\"Italian\"},\"Q1\":\"1:17.341\",\"Q2\":\"1:16.953\",\"Q3\":\"1:16.514\"},{\"number\":\"63\",\"position\":\"2\",\"Driver\":{\"driverId\":\"russell\",\"permanentNumber\":\"63\",\"code\":\"RUS\",\"url\":\"http://en.wikipedia.org/wiki/George_Russell_(racing_driver)\",\"givenName\":\"George\",\"familyName\":\"Russell\",\"dateOfBirth\":\"1998-02-15\",\"nationality\":\"British\"},\"Constructor\":{\"constructorId\":\"mercedes\",\"url\":\"https://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One\",\"name\":\"Mercedes\",\"nationality\":\"German\"},\"Q1\":\"1:17.659\",\"Q2\":\"1:17.027\",\"Q3\":\"1:16.523\"},{\"number\":\"3\",\"position\":\"4\",\"Driver\":{\"driverId\":\"max_verstappen\",\"permanentNumber\":\"3\",\"code\":\"VER\",\"url\":\"http://en.wikipedia.org/wiki/Max_Verstappen\",\"givenName\":\"Max\",\"familyName\":\"Verstappen\",\"dateOfBirth\":\"1997-09-30\",\"nationality\":\"Dutch\"},\"Constructor\":{\"constructorId\":\"red_bull\",\"url\":\"https://en.wikipedia.org/wiki/Red_Bull_Racing\",\"name\":\"Red Bull\",\"nationality\":\"Austrian\"},\"Q1\":\"1:17.942\",\"Q2\":\"1:16.876\",\"Q3\":\"1:16.692\"},{\"number\":\"1\",\"position\":\"6\",\"Driver\":{\"driverId\":\"norris\",\"permanentNumber\":\"1\",\"code\":\"NOR\",\"url\":\"http://en.wikipedia.org/wiki/Lando_Norris\",\"givenName\":\"Lando\",\"familyName\":\"Norris\",\"dateOfBirth\":\"1999-11-13\",\"nationality\":\"British\"},\"Constructor\":{\"constructorId\":\"mclaren\",\"url\":\"https://en.wikipedia.org/wiki/McLaren\",\"name\":\"McLaren\",\"nationality\":\"British\"},\"Q1\":\"1:17.733\",\"Q2\":\"1:16.728\",\"Q3\":\"1:16.824\"},{\"number\":\"6\",\"position\":\"7\",\"Driver\":{\"driverId\":\"hadjar\",\"permanentNumber\":\"6\",\"code\":\"HAD\",\"url\":\"https://en.wikipedia.org/wiki/Isack_Hadjar\",\"givenName\":\"Isack\",\"familyName\":\"Hadjar\",\"dateOfBirth\":\"2004-09-28\",\"nationality\":\"French\"},\"Constructor\":{\"constructorId\":\"red_bull\",\"url\":\"https://en.wikipedia.org/wiki/Red_Bull_Racing\",\"name\":\"Red Bull\",\"nationality\":\"Austrian\"},\"Q1\":\"1:17.385\",\"Q2\":\"1:17.047\",\"Q3\":\"1:16.900\"}]}]}}}"
+            }
+          ]
+        },
+        {
           "name": "Личный зачёт",
           "event": [
             {
@@ -594,6 +672,148 @@
               ],
               "cookie": [],
               "body": "{\"MRData\":{\"xmlns\":\"\",\"series\":\"f1\",\"url\":\"https://api.jolpi.ca/ergast/f1/2026/constructorstandings.json\",\"limit\":\"30\",\"offset\":\"0\",\"total\":\"11\",\"StandingsTable\":{\"season\":\"2026\",\"round\":\"19\",\"StandingsLists\":[{\"season\":\"2026\",\"round\":\"19\",\"ConstructorStandings\":[{\"position\":\"1\",\"positionText\":\"1\",\"points\":\"630\",\"wins\":\"12\",\"Constructor\":{\"constructorId\":\"mercedes\",\"url\":\"https://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One\",\"name\":\"Mercedes\",\"nationality\":\"German\"}},{\"position\":\"2\",\"positionText\":\"2\",\"points\":\"504\",\"wins\":\"2\",\"Constructor\":{\"constructorId\":\"ferrari\",\"url\":\"https://en.wikipedia.org/wiki/Scuderia_Ferrari\",\"name\":\"Ferrari\",\"nationality\":\"Italian\"}},{\"position\":\"3\",\"positionText\":\"3\",\"points\":\"382\",\"wins\":\"3\",\"Constructor\":{\"constructorId\":\"red_bull\",\"url\":\"https://en.wikipedia.org/wiki/Red_Bull_Racing\",\"name\":\"Red Bull\",\"nationality\":\"Austrian\"}},{\"position\":\"4\",\"positionText\":\"4\",\"points\":\"365\",\"wins\":\"2\",\"Constructor\":{\"constructorId\":\"mclaren\",\"url\":\"https://en.wikipedia.org/wiki/McLaren\",\"name\":\"McLaren\",\"nationality\":\"British\"}},{\"position\":\"5\",\"positionText\":\"5\",\"points\":\"108\",\"wins\":\"0\",\"Constructor\":{\"constructorId\":\"rb\",\"url\":\"https://en.wikipedia.org/wiki/Racing_Bulls\",\"name\":\"RB F1 Team\",\"nationality\":\"Italian\"}},{\"position\":\"6\",\"positionText\":\"6\",\"points\":\"69\",\"wins\":\"0\",\"Constructor\":{\"constructorId\":\"alpine\",\"url\":\"https://en.wikipedia.org/wiki/Alpine_F1_Team\",\"name\":\"Alpine F1 Team\",\"nationality\":\"French\"}},{\"position\":\"7\",\"positionText\":\"7\",\"points\":\"31\",\"wins\":\"0\",\"Constructor\":{\"constructorId\":\"haas\",\"url\":\"https://en.wikipedia.org/wiki/Haas_F1_Team\",\"name\":\"Haas F1 Team\",\"nationality\":\"American\"}},{\"position\":\"8\",\"positionText\":\"8\",\"points\":\"27\",\"wins\":\"0\",\"Constructor\":{\"constructorId\":\"audi\",\"url\":\"https://en.wikipedia.org/wiki/Audi_in_Formula_One\",\"name\":\"Audi\",\"nationality\":\"German\"}},{\"position\":\"9\",\"positionText\":\"9\",\"points\":\"12\",\"wins\":\"0\",\"Constructor\":{\"constructorId\":\"williams\",\"url\":\"https://en.wikipedia.org/wiki/Williams_Racing\",\"name\":\"Williams\",\"nationality\":\"British\"}},{\"position\":\"10\",\"positionText\":\"10\",\"points\":\"7\",\"wins\":\"0\",\"Constructor\":{\"constructorId\":\"aston_martin\",\"url\":\"https://en.wikipedia.org/wiki/Aston_Martin_in_Formula_One\",\"name\":\"Aston Martin\",\"nationality\":\"British\"}},{\"position\":\"11\",\"positionText\":\"11\",\"points\":\"0\",\"wins\":\"0\",\"Constructor\":{\"constructorId\":\"cadillac\",\"url\":\"https://en.wikipedia.org/wiki/Cadillac_in_Formula_One\",\"name\":\"Cadillac F1 Team\",\"nationality\":\"American\"}}]}]}}}"
+            }
+          ]
+        },
+        {
+          "name": "Сезоны пилота",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const seasons = pm.response.json().MRData.SeasonTable.Seasons;",
+                  "pm.test(\"Есть сезоны\", () => pm.expect(seasons.length).to.be.above(0));",
+                  "console.log(seasons.map(s => s.season).join(\", \"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{jolpica}}/drivers/antonelli/seasons.json",
+              "host": [
+                "{{jolpica}}"
+              ],
+              "path": [
+                "drivers",
+                "antonelli",
+                "seasons.json"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Сезоны пилота",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{jolpica}}/drivers/antonelli/seasons.json",
+                  "host": [
+                    "{{jolpica}}"
+                  ],
+                  "path": [
+                    "drivers",
+                    "antonelli",
+                    "seasons.json"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 19:58:15 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\"MRData\":{\"xmlns\":\"\",\"series\":\"f1\",\"url\":\"https://api.jolpi.ca/ergast/f1/drivers/antonelli/seasons.json\",\"limit\":\"30\",\"offset\":\"0\",\"total\":\"3\",\"SeasonTable\":{\"driverId\":\"antonelli\",\"Seasons\":[{\"season\":\"2024\",\"url\":\"https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship\"},{\"season\":\"2025\",\"url\":\"https://en.wikipedia.org/wiki/2025_Formula_One_World_Championship\"},{\"season\":\"2026\",\"url\":\"https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship\"}]}}}"
+            }
+          ]
+        },
+        {
+          "name": "Итоговый зачёт прошлого сезона (первые 10)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const list = pm.response.json().MRData.StandingsTable.StandingsLists[0];",
+                  "pm.test(\"Зачёт после последнего этапа\", () => pm.expect(Number(list.round)).to.be.above(15));",
+                  "pm.test(\"У строк есть очки, победы и команда\", () => list.DriverStandings.forEach(x => pm.expect(x).to.include.keys(\"points\", \"wins\", \"Constructors\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{jolpica}}/2025/driverStandings.json?limit=10",
+              "host": [
+                "{{jolpica}}"
+              ],
+              "path": [
+                "2025",
+                "driverStandings.json"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Итоговый зачёт прошлого сезона (первые 10)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{jolpica}}/2025/driverStandings.json?limit=10",
+                  "host": [
+                    "{{jolpica}}"
+                  ],
+                  "path": [
+                    "2025",
+                    "driverStandings.json"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 19:58:17 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\"MRData\":{\"xmlns\":\"\",\"series\":\"f1\",\"url\":\"https://api.jolpi.ca/ergast/f1/2025/driverstandings.json\",\"limit\":\"10\",\"offset\":\"0\",\"total\":\"21\",\"StandingsTable\":{\"season\":\"2025\",\"round\":\"24\",\"StandingsLists\":[{\"season\":\"2025\",\"round\":\"24\",\"DriverStandings\":[{\"position\":\"1\",\"positionText\":\"1\",\"points\":\"423\",\"wins\":\"7\",\"Driver\":{\"driverId\":\"norris\",\"permanentNumber\":\"1\",\"code\":\"NOR\",\"url\":\"http://en.wikipedia.org/wiki/Lando_Norris\",\"givenName\":\"Lando\",\"familyName\":\"Norris\",\"dateOfBirth\":\"1999-11-13\",\"nationality\":\"British\"},\"Constructors\":[{\"constructorId\":\"mclaren\",\"url\":\"https://en.wikipedia.org/wiki/McLaren\",\"name\":\"McLaren\",\"nationality\":\"British\"}]},{\"position\":\"2\",\"positionText\":\"2\",\"points\":\"421\",\"wins\":\"8\",\"Driver\":{\"driverId\":\"max_verstappen\",\"permanentNumber\":\"3\",\"code\":\"VER\",\"url\":\"http://en.wikipedia.org/wiki/Max_Verstappen\",\"givenName\":\"Max\",\"familyName\":\"Verstappen\",\"dateOfBirth\":\"1997-09-30\",\"nationality\":\"Dutch\"},\"Constructors\":[{\"constructorId\":\"red_bull\",\"url\":\"https://en.wikipedia.org/wiki/Red_Bull_Racing\",\"name\":\"Red Bull\",\"nationality\":\"Austrian\"}]},{\"position\":\"3\",\"positionText\":\"3\",\"points\":\"410\",\"wins\":\"7\",\"Driver\":{\"driverId\":\"piastri\",\"permanentNumber\":\"81\",\"code\":\"PIA\",\"url\":\"http://en.wikipedia.org/wiki/Oscar_Piastri\",\"givenName\":\"Oscar\",\"familyName\":\"Piastri\",\"dateOfBirth\":\"2001-04-06\",\"nationality\":\"Australian\"},\"Constructors\":[{\"constructorId\":\"mclaren\",\"url\":\"https://en.wikipedia.org/wiki/McLaren\",\"name\":\"McLaren\",\"nationality\":\"British\"}]},{\"position\":\"4\",\"positionText\":\"4\",\"points\":\"319\",\"wins\":\"2\",\"Driver\":{\"driverId\":\"russell\",\"permanentNumber\":\"63\",\"code\":\"RUS\",\"url\":\"http://en.wikipedia.org/wiki/George_Russell_(racing_driver)\",\"givenName\":\"George\",\"familyName\":\"Russell\",\"dateOfBirth\":\"1998-02-15\",\"nationality\":\"British\"},\"Constructors\":[{\"constructorId\":\"mercedes\",\"url\":\"https://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One\",\"name\":\"Mercedes\",\"nationality\":\"German\"}]},{\"position\":\"5\",\"positionText\":\"5\",\"points\":\"242\",\"wins\":\"0\",\"Driver\":{\"driverId\":\"leclerc\",\"permanentNumber\":\"16\",\"code\":\"LEC\",\"url\":\"http://en.wikipedia.org/wiki/Charles_Leclerc\",\"givenName\":\"Charles\",\"familyName\":\"Leclerc\",\"dateOfBirth\":\"1997-10-16\",\"nationality\":\"Monegasque\"},\"Constructors\":[{\"constructorId\":\"ferrari\",\"url\":\"https://en.wikipedia.org/wiki/Scuderia_Ferrari\",\"name\":\"Ferrari\",\"nationality\":\"Italian\"}]},{\"position\":\"6\",\"positionText\":\"6\",\"points\":\"156\",\"wins\":\"0\",\"Driver\":{\"driverId\":\"hamilton\",\"permanentNumber\":\"44\",\"code\":\"HAM\",\"url\":\"http://en.wikipedia.org/wiki/Lewis_Hamilton\",\"givenName\":\"Lewis\",\"familyName\":\"Hamilton\",\"dateOfBirth\":\"1985-01-07\",\"nationality\":\"British\"},\"Constructors\":[{\"constructorId\":\"ferrari\",\"url\":\"https://en.wikipedia.org/wiki/Scuderia_Ferrari\",\"name\":\"Ferrari\",\"nationality\":\"Italian\"}]},{\"position\":\"7\",\"positionText\":\"7\",\"points\":\"150\",\"wins\":\"0\",\"Driver\":{\"driverId\":\"antonelli\",\"permanentNumber\":\"12\",\"code\":\"ANT\",\"url\":\"https://en.wikipedia.org/wiki/Andrea_Kimi_Antonelli\",\"givenName\":\"Andrea Kimi\",\"familyName\":\"Antonelli\",\"dateOfBirth\":\"2006-08-25\",\"nationality\":\"Italian\"},\"Constructors\":[{\"constructorId\":\"mercedes\",\"url\":\"https://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One\",\"name\":\"Mercedes\",\"nationality\":\"German\"}]},{\"position\":\"8\",\"positionText\":\"8\",\"points\":\"73\",\"wins\":\"0\",\"Driver\":{\"driverId\":\"albon\",\"permanentNumber\":\"23\",\"code\":\"ALB\",\"url\":\"http://en.wikipedia.org/wiki/Alexander_Albon\",\"givenName\":\"Alexander\",\"familyName\":\"Albon\",\"dateOfBirth\":\"1996-03-23\",\"nationality\":\"Thai\"},\"Constructors\":[{\"constructorId\":\"williams\",\"url\":\"https://en.wikipedia.org/wiki/Williams_Racing\",\"name\":\"Williams\",\"nationality\":\"British\"}]},{\"position\":\"9\",\"positionText\":\"9\",\"points\":\"64\",\"wins\":\"0\",\"Driver\":{\"driverId\":\"sainz\",\"permanentNumber\":\"55\",\"code\":\"SAI\",\"url\":\"http://en.wikipedia.org/wiki/Carlos_Sainz_Jr.\",\"givenName\":\"Carlos\",\"familyName\":\"Sainz\",\"dateOfBirth\":\"1994-09-01\",\"nationality\":\"Spanish\"},\"Constructors\":[{\"constructorId\":\"williams\",\"url\":\"https://en.wikipedia.org/wiki/Williams_Racing\",\"name\":\"Williams\",\"nationality\":\"British\"}]},{\"position\":\"10\",\"positionText\":\"10\",\"points\":\"56\",\"wins\":\"0\",\"Driver\":{\"driverId\":\"alonso\",\"permanentNumber\":\"14\",\"code\":\"ALO\",\"url\":\"http://en.wikipedia.org/wiki/Fernando_Alonso\",\"givenName\":\"Fernando\",\"familyName\":\"Alonso\",\"dateOfBirth\":\"1981-07-29\",\"nationality\":\"Spanish\"},\"Constructors\":[{\"constructorId\":\"aston_martin\",\"url\":\"https://en.wikipedia.org/wiki/Aston_Martin_in_Formula_One\",\"name\":\"Aston Martin\",\"nationality\":\"British\"}]}]}]}}}"
             }
           ]
         },
@@ -2517,6 +2737,162 @@
               ],
               "cookie": [],
               "body": "[\n    {\n        \"session_key\": 11234,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-03-08T04:00:00+00:00\",\n        \"date_end\": \"2026-03-08T06:00:00+00:00\",\n        \"meeting_key\": 1279,\n        \"circuit_key\": 10,\n        \"circuit_short_name\": \"Melbourne\",\n        \"country_key\": 5,\n        \"country_code\": \"AUS\",\n        \"country_name\": \"Australia\",\n        \"location\": \"Melbourne\",\n        \"gmt_offset\": \"11:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11245,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-03-15T07:00:00+00:00\",\n        \"date_end\": \"2026-03-15T09:00:00+00:00\",\n        \"meeting_key\": 1280,\n        \"circuit_key\": 49,\n        \"circuit_short_name\": \"Shanghai\",\n        \"country_key\": 53,\n        \"country_code\": \"CHN\",\n        \"country_name\": \"China\",\n        \"location\": \"Shanghai\",\n        \"gmt_offset\": \"08:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11253,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-03-29T05:00:00+00:00\",\n        \"date_end\": \"2026-03-29T07:00:00+00:00\",\n        \"meeting_key\": 1281,\n        \"circuit_key\": 46,\n        \"circuit_short_name\": \"Suzuka\",\n        \"country_key\": 4,\n        \"country_code\": \"JPN\",\n        \"country_name\": \"Japan\",\n        \"location\": \"Suzuka\",\n        \"gmt_offset\": \"09:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11261,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-04-12T15:00:00+00:00\",\n        \"date_end\": \"2026-04-12T17:00:00+00:00\",\n        \"meeting_key\": 1282,\n        \"circuit_key\": 63,\n        \"circuit_short_name\": \"Sakhir\",\n        \"country_key\": 36,\n        \"country_code\": \"BRN\",\n        \"country_name\": \"Bahrain\",\n        \"location\": \"Sakhir\",\n        \"gmt_offset\": \"03:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": true\n    },\n    {\n        \"session_key\": 11269,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-04-19T17:00:00+00:00\",\n        \"date_end\": \"2026-04-19T19:00:00+00:00\",\n        \"meeting_key\": 1283,\n        \"circuit_key\": 149,\n        \"circuit_short_name\": \"Jeddah\",\n        \"country_key\": 153,\n        \"country_code\": \"KSA\",\n        \"country_name\": \"Saudi Arabia\",\n        \"location\": \"Jeddah\",\n        \"gmt_offset\": \"03:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": true\n    },\n    {\n        \"session_key\": 11280,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-05-03T17:00:00+00:00\",\n        \"date_end\": \"2026-05-03T19:00:00+00:00\",\n        \"meeting_key\": 1284,\n        \"circuit_key\": 151,\n        \"circuit_short_name\": \"Miami\",\n        \"country_key\": 19,\n        \"country_code\": \"USA\",\n        \"country_name\": \"United States\",\n        \"location\": \"Miami Gardens\",\n        \"gmt_offset\": \"-04:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11291,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-05-24T20:00:00+00:00\",\n        \"date_end\": \"2026-05-24T22:00:00+00:00\",\n        \"meeting_key\": 1285,\n        \"circuit_key\": 23,\n        \"circuit_short_name\": \"Montreal\",\n        \"country_key\": 46,\n        \"country_code\": \"CAN\",\n        \"country_name\": \"Canada\",\n        \"location\": \"Montréal\",\n        \"gmt_offset\": \"-04:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11299,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-06-07T13:00:00+00:00\",\n        \"date_end\": \"2026-06-07T15:00:00+00:00\",\n        \"meeting_key\": 1286,\n        \"circuit_key\": 22,\n        \"circuit_short_name\": \"Monte Carlo\",\n        \"country_key\": 114,\n        \"country_code\": \"MON\",\n        \"country_name\": \"Monaco\",\n        \"location\": \"Monte Carlo\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11307,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-06-14T13:00:00+00:00\",\n        \"date_end\": \"2026-06-14T15:00:00+00:00\",\n        \"meeting_key\": 1287,\n        \"circuit_key\": 15,\n        \"circuit_short_name\": \"Catalunya\",\n        \"country_key\": 1,\n        \"country_code\": \"ESP\",\n        \"country_name\": \"Spain\",\n        \"location\": \"Barcelona\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11315,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-06-28T13:00:00+00:00\",\n        \"date_end\": \"2026-06-28T15:00:00+00:00\",\n        \"meeting_key\": 1288,\n        \"circuit_key\": 19,\n        \"circuit_short_name\": \"Spielberg\",\n        \"country_key\": 17,\n        \"country_code\": \"AUT\",\n        \"country_name\": \"Austria\",\n        \"location\": \"Spielberg\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11326,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-07-05T14:00:00+00:00\",\n        \"date_end\": \"2026-07-05T16:00:00+00:00\",\n        \"meeting_key\": 1289,\n        \"circuit_key\": 2,\n        \"circuit_short_name\": \"Silverstone\",\n        \"country_key\": 2,\n        \"country_code\": \"GBR\",\n        \"country_name\": \"United Kingdom\",\n        \"location\": \"Silverstone\",\n        \"gmt_offset\": \"01:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11334,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-07-19T13:00:00+00:00\",\n        \"date_end\": \"2026-07-19T15:00:00+00:00\",\n        \"meeting_key\": 1290,\n        \"circuit_key\": 7,\n        \"circuit_short_name\": \"Spa-Francorchamps\",\n        \"country_key\": 16,\n        \"country_code\": \"BEL\",\n        \"country_name\": \"Belgium\",\n        \"location\": \"Spa-Francorchamps\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11342,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-07-26T13:00:00+00:00\",\n        \"date_end\": \"2026-07-26T15:00:00+00:00\",\n        \"meeting_key\": 1291,\n        \"circuit_key\": 4,\n        \"circuit_short_name\": \"Hungaroring\",\n        \"country_key\": 14,\n        \"country_code\": \"HUN\",\n        \"country_name\": \"Hungary\",\n        \"location\": \"Budapest\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11353,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-08-23T13:00:00+00:00\",\n        \"date_end\": \"2026-08-23T15:00:00+00:00\",\n        \"meeting_key\": 1292,\n        \"circuit_key\": 55,\n        \"circuit_short_name\": \"Zandvoort\",\n        \"country_key\": 133,\n        \"country_code\": \"NED\",\n        \"country_name\": \"Netherlands\",\n        \"location\": \"Zandvoort\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11361,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-09-06T13:00:00+00:00\",\n        \"date_end\": \"2026-09-06T15:00:00+00:00\",\n        \"meeting_key\": 1293,\n        \"circuit_key\": 39,\n        \"circuit_short_name\": \"Monza\",\n        \"country_key\": 13,\n        \"country_code\": \"ITA\",\n        \"country_name\": \"Italy\",\n        \"location\": \"Monza\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11369,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-09-13T13:00:00+00:00\",\n        \"date_end\": \"2026-09-13T15:00:00+00:00\",\n        \"meeting_key\": 1294,\n        \"circuit_key\": 153,\n        \"circuit_short_name\": \"Madring\",\n        \"country_key\": 1,\n        \"country_code\": \"ESP\",\n        \"country_name\": \"Spain\",\n        \"location\": \"Madrid\",\n        \"gmt_offset\": \"02:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11377,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-09-26T11:00:00+00:00\",\n        \"date_end\": \"2026-09-26T13:00:00+00:00\",\n        \"meeting_key\": 1295,\n        \"circuit_key\": 144,\n        \"circuit_short_name\": \"Baku\",\n        \"country_key\": 30,\n        \"country_code\": \"AZE\",\n        \"country_name\": \"Azerbaijan\",\n        \"location\": \"Baku\",\n        \"gmt_offset\": \"04:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11731,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-10-04T07:00:00+00:00\",\n        \"date_end\": \"2026-10-04T09:00:00+00:00\",\n        \"meeting_key\": 1308,\n        \"circuit_key\": 12,\n        \"circuit_short_name\": \"Kuala Lumpur\",\n        \"country_key\": 36,\n        \"country_code\": \"BRN\",\n        \"country_name\": \"Bahrain\",\n        \"location\": \"Kuala Lumpur\",\n        \"gmt_offset\": \"08:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11388,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-10-11T12:00:00+00:00\",\n        \"date_end\": \"2026-10-11T14:00:00+00:00\",\n        \"meeting_key\": 1296,\n        \"circuit_key\": 61,\n        \"circuit_short_name\": \"Singapore\",\n        \"country_key\": 157,\n        \"country_code\": \"SGP\",\n        \"country_name\": \"Singapore\",\n        \"location\": \"Marina Bay\",\n        \"gmt_offset\": \"08:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11396,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-10-25T20:00:00+00:00\",\n        \"date_end\": \"2026-10-25T22:00:00+00:00\",\n        \"meeting_key\": 1297,\n        \"circuit_key\": 9,\n        \"circuit_short_name\": \"Austin\",\n        \"country_key\": 19,\n        \"country_code\": \"USA\",\n        \"country_name\": \"United States\",\n        \"location\": \"Austin\",\n        \"gmt_offset\": \"-05:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11404,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-11-01T20:00:00+00:00\",\n        \"date_end\": \"2026-11-01T22:00:00+00:00\",\n        \"meeting_key\": 1298,\n        \"circuit_key\": 65,\n        \"circuit_short_name\": \"Mexico City\",\n        \"country_key\": 8,\n        \"country_code\": \"MEX\",\n        \"country_name\": \"Mexico\",\n        \"location\": \"Mexico City\",\n        \"gmt_offset\": \"-06:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11412,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-11-08T17:00:00+00:00\",\n        \"date_end\": \"2026-11-08T19:00:00+00:00\",\n        \"meeting_key\": 1299,\n        \"circuit_key\": 14,\n        \"circuit_short_name\": \"Interlagos\",\n        \"country_key\": 10,\n        \"country_code\": \"BRA\",\n        \"country_name\": \"Brazil\",\n        \"location\": \"São Paulo\",\n        \"gmt_offset\": \"-03:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11420,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-11-22T04:00:00+00:00\",\n        \"date_end\": \"2026-11-22T06:00:00+00:00\",\n        \"meeting_key\": 1300,\n        \"circuit_key\": 152,\n        \"circuit_short_name\": \"Las Vegas\",\n        \"country_key\": 19,\n        \"country_code\": \"USA\",\n        \"country_name\": \"United States\",\n        \"location\": \"Las Vegas\",\n        \"gmt_offset\": \"-08:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11428,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-11-29T16:00:00+00:00\",\n        \"date_end\": \"2026-11-29T18:00:00+00:00\",\n        \"meeting_key\": 1301,\n        \"circuit_key\": 150,\n        \"circuit_short_name\": \"Lusail\",\n        \"country_key\": 149,\n        \"country_code\": \"QAT\",\n        \"country_name\": \"Qatar\",\n        \"location\": \"Lusail\",\n        \"gmt_offset\": \"03:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    },\n    {\n        \"session_key\": 11436,\n        \"session_type\": \"Race\",\n        \"session_name\": \"Race\",\n        \"date_start\": \"2026-12-06T13:00:00+00:00\",\n        \"date_end\": \"2026-12-06T15:00:00+00:00\",\n        \"meeting_key\": 1302,\n        \"circuit_key\": 70,\n        \"circuit_short_name\": \"Yas Marina Circuit\",\n        \"country_key\": 21,\n        \"country_code\": \"UAE\",\n        \"country_name\": \"United Arab Emirates\",\n        \"location\": \"Yas Marina\",\n        \"gmt_offset\": \"04:00:00\",\n        \"year\": 2026,\n        \"is_cancelled\": false\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Сессии этапа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "pm.test(\"Есть сессии уикенда\", () => pm.expect(s.length).to.be.above(2));",
+                  "pm.test(\"Есть ключ, название и время\", () => s.forEach(x => pm.expect(x).to.include.keys(\"session_key\", \"session_name\", \"date_start\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{openf1}}/sessions?meeting_key=1298",
+              "host": [
+                "{{openf1}}"
+              ],
+              "path": [
+                "sessions"
+              ],
+              "query": [
+                {
+                  "key": "meeting_key",
+                  "value": "1298"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Сессии этапа",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{openf1}}/sessions?meeting_key=1298",
+                  "host": [
+                    "{{openf1}}"
+                  ],
+                  "path": [
+                    "sessions"
+                  ],
+                  "query": [
+                    {
+                      "key": "meeting_key",
+                      "value": "1298"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 19:57:41 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "[{\"session_key\":11397,\"session_type\":\"Practice\",\"session_name\":\"Practice 1\",\"date_start\":\"2026-10-30T18:30:00+00:00\",\"date_end\":\"2026-10-30T19:30:00+00:00\",\"meeting_key\":1298,\"circuit_key\":65,\"circuit_short_name\":\"Mexico City\",\"country_key\":8,\"country_code\":\"MEX\",\"country_name\":\"Mexico\",\"location\":\"Mexico City\",\"gmt_offset\":\"-06:00:00\",\"year\":2026,\"is_cancelled\":false},{\"session_key\":11398,\"session_type\":\"Practice\",\"session_name\":\"Practice 2\",\"date_start\":\"2026-10-30T22:00:00+00:00\",\"date_end\":\"2026-10-30T23:00:00+00:00\",\"meeting_key\":1298,\"circuit_key\":65,\"circuit_short_name\":\"Mexico City\",\"country_key\":8,\"country_code\":\"MEX\",\"country_name\":\"Mexico\",\"location\":\"Mexico City\",\"gmt_offset\":\"-06:00:00\",\"year\":2026,\"is_cancelled\":false},{\"session_key\":11399,\"session_type\":\"Practice\",\"session_name\":\"Practice 3\",\"date_start\":\"2026-10-31T17:30:00+00:00\",\"date_end\":\"2026-10-31T18:30:00+00:00\",\"meeting_key\":1298,\"circuit_key\":65,\"circuit_short_name\":\"Mexico City\",\"country_key\":8,\"country_code\":\"MEX\",\"country_name\":\"Mexico\",\"location\":\"Mexico City\",\"gmt_offset\":\"-06:00:00\",\"year\":2026,\"is_cancelled\":false},{\"session_key\":11400,\"session_type\":\"Qualifying\",\"session_name\":\"Qualifying\",\"date_start\":\"2026-10-31T21:00:00+00:00\",\"date_end\":\"2026-10-31T22:00:00+00:00\",\"meeting_key\":1298,\"circuit_key\":65,\"circuit_short_name\":\"Mexico City\",\"country_key\":8,\"country_code\":\"MEX\",\"country_name\":\"Mexico\",\"location\":\"Mexico City\",\"gmt_offset\":\"-06:00:00\",\"year\":2026,\"is_cancelled\":false},{\"session_key\":11404,\"session_type\":\"Race\",\"session_name\":\"Race\",\"date_start\":\"2026-11-01T20:00:00+00:00\",\"date_end\":\"2026-11-01T22:00:00+00:00\",\"meeting_key\":1298,\"circuit_key\":65,\"circuit_short_name\":\"Mexico City\",\"country_key\":8,\"country_code\":\"MEX\",\"country_name\":\"Mexico\",\"location\":\"Mexico City\",\"gmt_offset\":\"-06:00:00\",\"year\":2026,\"is_cancelled\":false}]"
+            }
+          ]
+        },
+        {
+          "name": "Результаты практики (первые 5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.test(\"Есть результаты\", () => pm.expect(r.length).to.be.above(0));",
+                  "pm.test(\"Есть позиция, номер и лучший круг\", () => r.forEach(x => pm.expect(x).to.include.keys(\"position\", \"driver_number\", \"duration\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{openf1}}/session_result?session_key=11397&position<=5",
+              "host": [
+                "{{openf1}}"
+              ],
+              "path": [
+                "session_result"
+              ],
+              "query": [
+                {
+                  "key": "session_key",
+                  "value": "11397"
+                },
+                {
+                  "key": "position<",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Результаты практики (первые 5)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{openf1}}/session_result?session_key=11397&position<=5",
+                  "host": [
+                    "{{openf1}}"
+                  ],
+                  "path": [
+                    "session_result"
+                  ],
+                  "query": [
+                    {
+                      "key": "session_key",
+                      "value": "11397"
+                    },
+                    {
+                      "key": "position<",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 19:57:43 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "[{\"position\":1,\"driver_number\":16,\"number_of_laps\":29,\"dnf\":false,\"dns\":false,\"dsq\":false,\"duration\":78.128,\"gap_to_leader\":0,\"meeting_key\":1298,\"session_key\":11397},{\"position\":2,\"driver_number\":12,\"number_of_laps\":30,\"dnf\":false,\"dns\":false,\"dsq\":false,\"gap_to_leader\":0.659,\"duration\":78.787,\"meeting_key\":1298,\"session_key\":11397},{\"position\":3,\"driver_number\":72,\"number_of_laps\":24,\"dnf\":false,\"dns\":false,\"dsq\":false,\"gap_to_leader\":0.733,\"duration\":78.861,\"meeting_key\":1298,\"session_key\":11397},{\"position\":4,\"driver_number\":44,\"number_of_laps\":25,\"dnf\":false,\"dns\":false,\"dsq\":false,\"gap_to_leader\":0.738,\"duration\":78.866,\"meeting_key\":1298,\"session_key\":11397},{\"position\":5,\"driver_number\":36,\"number_of_laps\":23,\"dnf\":false,\"dns\":false,\"dsq\":false,\"gap_to_leader\":0.985,\"duration\":79.113,\"meeting_key\":1298,\"session_key\":11397}]"
             }
           ]
         },
