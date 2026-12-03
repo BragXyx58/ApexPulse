@@ -72,6 +72,18 @@ class OpenF1Client:
     def drivers(self, session_key):
         return self._get("drivers", {"session_key": session_key})
 
+    def laps(self, session_key):
+        return self._get("laps", {"session_key": session_key})
+
+    def stints(self, session_key):
+        return self._get("stints", {"session_key": session_key})
+
+    def pit(self, session_key):
+        return self._get("pit", {"session_key": session_key})
+
+    def race_control(self, session_key):
+        return self._get("race_control", {"session_key": session_key})
+
     def _get(self, path, params):
         try:
             return self.http.get_json(f"{self.base_url}/{path}", params)

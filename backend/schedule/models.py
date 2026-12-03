@@ -92,12 +92,18 @@ class Session(models.Model):
 
 
 class SyncRun(models.Model):
+    class Source(models.TextChoices):
+        JOLPICA = "JOLPICA", "Jolpica"
+        THESPORTSDB = "THESPORTSDB", "TheSportsDB"
+        OPENF1 = "OPENF1", "OpenF1"
+        MANUAL = "MANUAL", "Manual"
+
     class Status(models.TextChoices):
         OK = "OK", "OK"
         PARTIAL = "PARTIAL", "Partial"
         ERROR = "ERROR", "Error"
 
-    source = models.CharField(max_length=12, choices=Series.Source.choices)
+    source = models.CharField(max_length=12, choices=Source.choices)
     task = models.CharField(max_length=50)
     status = models.CharField(max_length=8, choices=Status.choices)
     http_status = models.PositiveSmallIntegerField(null=True, blank=True)

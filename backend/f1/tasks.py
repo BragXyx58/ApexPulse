@@ -6,13 +6,17 @@ from django.utils import timezone
 
 from schedule.models import Event, Session, SyncRun
 
-from .models import SessionResult
+from .models import Lap, SessionResult
 from .services import F1ResultsSyncService
+from .telemetry import TelemetrySyncService
 
 RESYNC_DAYS = 3
 MAX_EVENTS = 8
 LOCK = "sync_f1_results:running"
 LOCK_TIMEOUT = 60 * 60
+TELEMETRY_LOCK = "sync_f1_telemetry:running"
+TELEMETRY_DELAY = timedelta(hours=4)
+MAX_SESSIONS = 10
 
 
 def events_to_sync(today, season=None):
@@ -59,3 +63,57 @@ def run_sync(season):
     if len(events) > MAX_EVENTS:
         lines.append(f"{len(events) - MAX_EVENTS} more next time")
     return "f1 results: " + "; ".join(lines)
+
+
+def sessions_for_telemetry(now, season=None):
+    sessions = (
+        Session.objects.filter(
+            event__series__code="f1",
+            event__season=season or now.year,
+            event__is_cancelled=False,
+            type__in=[Session.Type.RACE, Session.Type.SPRINT],
+            openf1_session_key__isnull=False,
+            start_time__lt=now - TELEMETRY_DELAY,
+        )
+        .select_related("event")
+        .order_by("start_time")
+    )
+    with_laps = set(Lap.objects.filter(session__in=sessions).values_list("session_id", flat=True))
+    return [
+        session
+        for session in sessions
+        if session.pk not in with_laps or telemetry_status(session) != SyncRun.Status.OK
+    ]
+
+
+def telemetry_status(session):
+    event = session.event
+    run = SyncRun.objects.filter(task=f"sync_f1_telemetry {event.season} r{event.round} {session.type}").first()
+    return run.status if run else None
+
+
+@shared_task
+def sync_f1_telemetry(season=None):
+    if not cache.add(TELEMETRY_LOCK, True, LOCK_TIMEOUT):
+        return "f1 telemetry: already running"
+    try:
+        return run_telemetry(season)
+    finally:
+        cache.delete(TELEMETRY_LOCK)
+
+
+def run_telemetry(season):
+    sessions = sessions_for_telemetry(timezone.now(), season)
+    if not sessions:
+        return "f1 telemetry: nothing to sync"
+    service = TelemetrySyncService()
+    lines = []
+    for session in sessions[:MAX_SESSIONS]:
+        run = service.sync_session(session)
+        lines.append(
+            f"r{session.event.round} {session.type} {run.status}, "
+            f"created {run.created_count}, updated {run.updated_count}"
+        )
+    if len(sessions) > MAX_SESSIONS:
+        lines.append(f"{len(sessions) - MAX_SESSIONS} more next time")
+    return "f1 telemetry: " + "; ".join(lines)
