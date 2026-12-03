@@ -86,6 +86,8 @@ class ScheduleSyncService:
                 "start_time": self._normalize_time(session_dto.start_time),
             }
             session = event.sessions.filter(external_id=session_dto.external_id).first()
+            if session is not None and session.openf1_session_key:
+                del values["start_time"]
             if session is None:
                 Session.objects.create(event=event, external_id=session_dto.external_id, **values)
                 created += 1

@@ -178,6 +178,14 @@ class ResultsSyncTests(TestCase):
         self.assertEqual(keys[Session.Type.QUALIFYING], 11400)
         self.assertEqual(keys[Session.Type.RACE], 11404)
 
+    def test_session_time_taken_from_openf1(self):
+        race = self.session(Session.Type.RACE)
+        race.start_time = utc(2026, 11, 1, 23)
+        race.save()
+        self.sync()
+        race.refresh_from_db()
+        self.assertEqual((race.start_time, race.openf1_session_key), (utc(2026, 11, 1, 20), 11404))
+
     def test_photos_and_team_colours(self):
         self.sync()
         norris = Driver.objects.get(code="NOR")

@@ -195,6 +195,15 @@ class SyncServiceTests(TestCase):
         session = Session.objects.get(external_id=self.rounds[1][0]["idEvent"])
         self.assertFalse(session.is_tba)
 
+    def test_time_confirmed_by_openf1_is_kept(self):
+        self.sync()
+        session = Session.objects.get(external_id=self.rounds[1][1]["idEvent"])
+        confirmed = datetime(2026, 4, 25, 9, tzinfo=timezone.utc)
+        Session.objects.filter(pk=session.pk).update(start_time=confirmed, openf1_session_key=99001)
+        self.sync()
+        session.refresh_from_db()
+        self.assertEqual(session.start_time, confirmed)
+
     def test_round_removed_from_source(self):
         self.sync()
         del self.rounds[8]

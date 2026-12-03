@@ -330,11 +330,17 @@ class F1ResultsSyncService:
                 ),
                 None,
             )
-            if session is None or session.openf1_session_key == row["session_key"]:
+            if session is None:
                 continue
-            Session.objects.filter(openf1_session_key=row["session_key"]).update(openf1_session_key=None)
-            session.openf1_session_key = row["session_key"]
-            session.save(update_fields=["openf1_session_key", "updated_at"])
+            values = {"openf1_session_key": row["session_key"]}
+            if abs(session.start_time - start) > timedelta(minutes=1):
+                values["start_time"] = start
+            if not apply(session, values):
+                continue
+            Session.objects.filter(openf1_session_key=row["session_key"]).exclude(pk=session.pk).update(
+                openf1_session_key=None
+            )
+            session.save(update_fields=[*values, "updated_at"])
 
     def _event_drivers(self, event):
         session = (
