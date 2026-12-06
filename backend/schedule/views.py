@@ -9,6 +9,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from accounts.models import User
+from f1.models import Constructor, Driver
+from f1.serializers import ConstructorSerializer, DriverSerializer
 
 from .ics import IcsFeedService
 from .models import Event, Series, Session
@@ -66,7 +68,7 @@ class CalendarViewSet(viewsets.ViewSet):
     def search(self, request):
         q = request.query_params.get("q", "").strip()
         if len(q) < 2:
-            return Response([])
+            return Response({"events": [], "drivers": [], "constructors": []})
         events = (
             Event.objects.filter(series__is_active=True)
             .filter(
@@ -78,7 +80,19 @@ class CalendarViewSet(viewsets.ViewSet):
             .select_related("series", "circuit")
             .order_by("-start_date", "id")[:SEARCH_LIMIT]
         )
-        return Response(SearchResultSerializer(events, many=True).data)
+        drivers, constructors = [], []
+        if request.user.is_authenticated:
+            drivers = Driver.objects.filter(
+                Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(code__iexact=q)
+            ).exclude(jolpica_id__startswith="openf1-")[:SEARCH_LIMIT]
+            constructors = Constructor.objects.filter(name__icontains=q)[:SEARCH_LIMIT]
+        return Response(
+            {
+                "events": SearchResultSerializer(events, many=True).data,
+                "drivers": DriverSerializer(drivers, many=True).data,
+                "constructors": ConstructorSerializer(constructors, many=True).data,
+            }
+        )
 
     def ics_link(self, request):
         return Response({"url": self._ics_url(request, request.user)})

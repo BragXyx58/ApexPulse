@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from .views import AccountView, AuthView, FavoritesView
 
@@ -21,4 +21,14 @@ urlpatterns = [
     ),
     path("me/favorites/", FavoritesView.as_view({"get": "list"}), name="favorites"),
     path("me/favorites/series/", FavoritesView.as_view({"put": "set_series"}), name="favorite_series"),
+    re_path(
+        r"^me/favorites/(?P<kind>drivers|constructors)/$",
+        FavoritesView.as_view({"post": "add"}),
+        name="favorite_add",
+    ),
+    re_path(
+        r"^me/favorites/(?P<kind>drivers|constructors)/(?P<item>[\w-]+)/$",
+        FavoritesView.as_view({"delete": "remove"}),
+        name="favorite_remove",
+    ),
 ]

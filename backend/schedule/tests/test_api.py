@@ -8,6 +8,7 @@ from django.utils import timezone as dj_timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import FavoriteSeries
+from f1.models import Constructor, Driver
 from schedule.models import Circuit, Event, Series, Session
 from schedule.views import IcsFeedThrottle
 
@@ -154,11 +155,21 @@ class SearchTests(ApiTestCase):
 
     def test_by_name_and_place(self):
         data = self.client.get("/api/search/", {"q": "monza"}).data
-        self.assertEqual([e["name"] for e in data], ["6 Hours of Monza", "Italian Grand Prix"])
-        self.assertEqual(len(self.client.get("/api/search/", {"q": "Italy"}).data), 2)
+        self.assertEqual([e["name"] for e in data["events"]], ["6 Hours of Monza", "Italian Grand Prix"])
+        self.assertEqual(len(self.client.get("/api/search/", {"q": "Italy"}).data["events"]), 2)
 
     def test_short_query(self):
-        self.assertEqual(self.client.get("/api/search/", {"q": "m"}).data, [])
+        empty = {"events": [], "drivers": [], "constructors": []}
+        self.assertEqual(self.client.get("/api/search/", {"q": "m"}).data, empty)
+
+    def test_drivers_and_teams_only_for_accounts(self):
+        Driver.objects.create(jolpica_id="norris", code="NOR", first_name="Lando", last_name="Norris")
+        Constructor.objects.create(jolpica_id="red_bull", name="Red Bull")
+        self.assertEqual(self.client.get("/api/search/", {"q": "nor"}).data["drivers"], [])
+        self.sign_in()
+        self.assertEqual([d["id"] for d in self.client.get("/api/search/", {"q": "nor"}).data["drivers"]], ["norris"])
+        teams = self.client.get("/api/search/", {"q": "red bull"}).data
+        self.assertEqual(([c["id"] for c in teams["constructors"]], len(teams["events"])), (["red_bull"], 1))
 
 
 class IcsLinkTests(ApiTestCase):

@@ -7,6 +7,7 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 
+from f1.models import Constructor, Driver
 from schedule.models import Series
 
 from .models import User
@@ -140,3 +141,11 @@ class DeleteAccountSerializer(serializers.Serializer):
 
 class FavoriteSeriesSerializer(serializers.Serializer):
     series = SeriesCodesField()
+
+
+class FavoriteDriverSerializer(serializers.Serializer):
+    driver = serializers.SlugRelatedField(slug_field="jolpica_id", queryset=Driver.objects.all())
+
+
+class FavoriteConstructorSerializer(serializers.Serializer):
+    constructor = serializers.SlugRelatedField(slug_field="jolpica_id", queryset=Constructor.objects.all())

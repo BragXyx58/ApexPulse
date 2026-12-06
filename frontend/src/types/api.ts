@@ -54,3 +54,24 @@ export type CalendarEvent = {
 export type EventDetail = Omit<CalendarEvent, 'series'> & { series: Series }
 
 export type SearchResult = Omit<CalendarEvent, 'round' | 'is_cancelled' | 'sessions'>
+
+export type DriverBrief = {
+  id: string
+  code: string
+  number: number | null
+  first_name: string
+  last_name: string
+  headshot_url: string
+}
+
+export type ConstructorBrief = {
+  id: string
+  name: string
+  color: string
+}
+
+export type SearchResponse = {
+  events: SearchResult[]
+  drivers: DriverBrief[]
+  constructors: ConstructorBrief[]
+}

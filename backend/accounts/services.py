@@ -8,7 +8,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 
 from config.exceptions import FavoriteSeriesLimit
 
-from .models import FavoriteSeries
+from .models import FavoriteConstructor, FavoriteDriver, FavoriteSeries
 
 
 def blacklist_all_tokens(user):
@@ -33,6 +33,12 @@ class FavoritesService:
         user.favorite_series.exclude(series__in=series_list).delete()
         for series in series_list:
             self.add_series(user, series)
+
+    def add_driver(self, user, driver):
+        FavoriteDriver.objects.get_or_create(user=user, driver=driver)
+
+    def add_constructor(self, user, constructor):
+        FavoriteConstructor.objects.get_or_create(user=user, constructor=constructor)
 
 
 class AccountDeletionService:

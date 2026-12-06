@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ApexPulse - own API",
-    "description": "sign up → log in → change time zone → schedule, event, search → .ics link and feed → delete account",
+    "description": "sign up → log in → change time zone → schedule, event, search → F1 standings, drivers, teams, results, race control, favourites → .ics link and feed → delete account",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -45,6 +45,18 @@
     },
     {
       "key": "old_ics_url",
+      "value": ""
+    },
+    {
+      "key": "f1_event_id",
+      "value": ""
+    },
+    {
+      "key": "driver_id",
+      "value": ""
+    },
+    {
+      "key": "team_id",
       "value": ""
     }
   ],
@@ -398,7 +410,413 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"finds Monza\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+              "pm.test(\"finds Monza\", () => pm.expect(pm.response.json().events.length).to.be.above(0));",
+              "pm.test(\"guests get no drivers\", () => pm.expect(pm.response.json().drivers).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 as guest",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/standings/drivers/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "standings",
+            "drivers",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"401 for guests\", () => pm.response.to.have.status(401));",
+              "pm.test(\"not_authenticated\", () => pm.expect(pm.response.json().code).to.eql(\"not_authenticated\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 driver standings",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/standings/drivers/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "standings",
+            "drivers",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"has standings\", () => pm.expect(data.standings.length).to.be.above(0));",
+              "pm.test(\"has champion field\", () => pm.expect(data).to.have.property(\"champion\"));",
+              "pm.collectionVariables.set(\"f1_event_id\", data.event.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 constructor standings",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/standings/constructors/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "standings",
+            "constructors",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"teams have colours\", () => pm.response.json().standings.forEach(s => pm.expect(s.constructor.color).to.match(/^#/)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 drivers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/drivers/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "drivers",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "const drivers = pm.response.json().drivers;",
+              "pm.test(\"has drivers\", () => pm.expect(drivers.length).to.be.above(15));",
+              "pm.collectionVariables.set(\"driver_id\", drivers[0].driver.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 driver",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/drivers/{{driver_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "drivers",
+            "{{driver_id}}",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"season stats\", () => pm.expect(pm.response.json().stats).to.include.keys(\"points\", \"wins\", \"podiums\", \"poles\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 constructors",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/constructors/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "constructors",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "const teams = pm.response.json().constructors;",
+              "pm.test(\"two drivers per team\", () => pm.expect(teams[0].drivers.length).to.be.at.least(2));",
+              "pm.collectionVariables.set(\"team_id\", teams[0].constructor.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 constructor",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/constructors/{{team_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "constructors",
+            "{{team_id}}",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"has results by round\", () => pm.expect(pm.response.json().results.length).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 race results",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/events/{{f1_event_id}}/results/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "events",
+            "{{f1_event_id}}",
+            "results",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"race by default\", () => pm.expect(data.session.type).to.eql(\"RACE\"));",
+              "pm.test(\"one fastest lap\", () => pm.expect(data.results.filter(r => r.fastest_lap).length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 qualifying results",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/events/{{f1_event_id}}/results/?session=QUALIFYING",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "events",
+            "{{f1_event_id}}",
+            "results",
+            ""
+          ],
+          "query": [
+            {
+              "key": "session",
+              "value": "QUALIFYING"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"pole sitter is first\", () => pm.expect(pm.response.json().results[0].position).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "F1 race control",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/events/{{f1_event_id}}/race-control/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "events",
+            "{{f1_event_id}}",
+            "race-control",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"has messages\", () => pm.expect(pm.response.json().messages.length).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add favourite driver",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/favorites/drivers/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "favorites",
+            "drivers",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"driver\": \"{{driver_id}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+              "pm.test(\"driver in favourites\", () => pm.expect(pm.response.json().drivers).to.include(pm.collectionVariables.get(\"driver_id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove favourite driver",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/me/favorites/drivers/{{driver_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "favorites",
+            "drivers",
+            "{{driver_id}}",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
             ]
           }
         }

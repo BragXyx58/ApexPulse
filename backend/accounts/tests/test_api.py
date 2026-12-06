@@ -8,6 +8,7 @@ from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from accounts.models import FavoriteSeries
+from f1.models import Constructor, Driver
 from schedule.models import Series
 
 User = get_user_model()
@@ -283,3 +284,31 @@ class FavoritesTests(ApiTestCase):
     def test_clear(self):
         self.put(["f1"])
         self.assertEqual(self.put([]).data["series"], [])
+
+
+class FavoriteDriversTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = self.make_user()
+        self.login(self.user)
+        Driver.objects.create(jolpica_id="norris", code="NOR", first_name="Lando", last_name="Norris")
+        Constructor.objects.create(jolpica_id="mclaren", name="McLaren")
+
+    def test_add_and_remove_driver(self):
+        response = self.client.post("/api/me/favorites/drivers/", {"driver": "norris"}, format="json")
+        self.assertEqual((response.status_code, response.data["drivers"]), (201, ["norris"]))
+        self.client.post("/api/me/favorites/drivers/", {"driver": "norris"}, format="json")
+        self.assertEqual(self.user.favorite_drivers.count(), 1)
+        self.assertEqual(self.client.delete("/api/me/favorites/drivers/norris/").status_code, 204)
+        self.assertEqual(self.client.get("/api/me/favorites/").data["drivers"], [])
+
+    def test_add_constructor(self):
+        response = self.client.post("/api/me/favorites/constructors/", {"constructor": "mclaren"}, format="json")
+        self.assertEqual(response.data, {"series": [], "drivers": [], "constructors": ["mclaren"]})
+
+    def test_unknown_driver(self):
+        response = self.client.post("/api/me/favorites/drivers/", {"driver": "senna"}, format="json")
+        self.assertEqual((response.status_code, list(response.data["fields"])), (400, ["driver"]))
+
+    def test_removing_missing_driver_is_fine(self):
+        self.assertEqual(self.client.delete("/api/me/favorites/drivers/senna/").status_code, 204)

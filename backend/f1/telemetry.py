@@ -1,3 +1,4 @@
+import hashlib
 import re
 from datetime import timedelta
 from decimal import Decimal
@@ -7,6 +8,7 @@ import requests
 from django.db import transaction
 from django.utils import timezone
 
+from analytics.models import AnalyticsResult
 from schedule.clients import OpenF1Client
 from schedule.models import SyncRun
 from schedule.providers import parse_utc
@@ -16,6 +18,7 @@ from .models import Driver, Lap, PitStop, SessionInterruption, Stint
 RED_FLAG = re.compile(r"^RED FLAG\b")
 RED_FLAG_END = re.compile(r"SESSION STARTED|SESSION RESUMED|STANDING START|ROLLING START")
 CHEQUERED = re.compile(r"CHEQUERED FLAG|SESSION FINISHED")
+NO_PARAMS = hashlib.sha1(b"{}").hexdigest()
 
 
 def seconds_to_ms(value):
@@ -116,6 +119,7 @@ class TelemetrySyncService:
                 self._save_stints(session, stints, drivers),
                 self._save_pit_stops(session, pits, drivers, race_start, interruptions),
                 self._save_interruptions(session, interruptions, bool(race_control)),
+                self._save_race_control(session, race_control),
             ):
                 run.created_count += counts[0]
                 run.updated_count += counts[1]
@@ -207,6 +211,37 @@ class TelemetrySyncService:
             interruption.session = session
         key = attrgetter("kind", "started_at")
         return self._sync(SessionInterruption, session, interruptions, key, ["lap", "ended_at"], complete)
+
+    @staticmethod
+    def _save_race_control(session, rows):
+        if not rows:
+            return 0, 0
+        messages = [
+            {
+                "date": row.get("date"),
+                "lap": row.get("lap_number"),
+                "category": row.get("category"),
+                "flag": row.get("flag"),
+                "driver_number": row.get("driver_number"),
+                "message": row.get("message"),
+            }
+            for row in sorted(rows, key=lambda row: row.get("date") or "")
+            if row.get("flag") != "BLUE"
+        ]
+        data = {"messages": messages}
+        result = AnalyticsResult.objects.filter(
+            session=session, kind=AnalyticsResult.Kind.RACE_CONTROL, params_hash=NO_PARAMS
+        ).first()
+        if result is None:
+            AnalyticsResult.objects.create(
+                session=session, kind=AnalyticsResult.Kind.RACE_CONTROL, params_hash=NO_PARAMS, params={}, data=data
+            )
+            return 1, 0
+        if result.data == data:
+            return 0, 0
+        result.data = data
+        result.save(update_fields=["data"])
+        return 0, 1
 
     @staticmethod
     def _sync(model, session, objects, key, fields, complete):

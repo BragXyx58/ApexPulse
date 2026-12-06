@@ -11,6 +11,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import User
 from .serializers import (
     DeleteAccountSerializer,
+    FavoriteConstructorSerializer,
+    FavoriteDriverSerializer,
     FavoriteSeriesSerializer,
     MeSerializer,
     PasswordChangeSerializer,
@@ -126,14 +128,37 @@ class AccountView(viewsets.ViewSet):
 
 class FavoritesView(viewsets.ViewSet):
     def list(self, request):
-        return Response({"series": self._series(request.user)})
+        return Response(self._favorites(request.user))
 
     def set_series(self, request):
         serializer = FavoriteSeriesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         FavoritesService().set_series(request.user, serializer.validated_data["series"])
-        return Response({"series": self._series(request.user)})
+        return Response(self._favorites(request.user))
+
+    def add(self, request, kind):
+        service = FavoritesService()
+        if kind == "drivers":
+            serializer = FavoriteDriverSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            service.add_driver(request.user, serializer.validated_data["driver"])
+        else:
+            serializer = FavoriteConstructorSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            service.add_constructor(request.user, serializer.validated_data["constructor"])
+        return Response(self._favorites(request.user), status=status.HTTP_201_CREATED)
+
+    def remove(self, request, kind, item):
+        if kind == "drivers":
+            request.user.favorite_drivers.filter(driver__jolpica_id=item).delete()
+        else:
+            request.user.favorite_constructors.filter(constructor__jolpica_id=item).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @staticmethod
-    def _series(user):
-        return [favorite.series.code for favorite in user.favorite_series.select_related("series")]
+    def _favorites(user):
+        return {
+            "series": [favorite.series.code for favorite in user.favorite_series.select_related("series")],
+            "drivers": list(user.favorite_drivers.values_list("driver__jolpica_id", flat=True)),
+            "constructors": list(user.favorite_constructors.values_list("constructor__jolpica_id", flat=True)),
+        }

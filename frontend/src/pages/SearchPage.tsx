@@ -7,7 +7,7 @@ import { useSeries } from '../hooks/useSeries'
 import { cx } from '../lib/cx'
 import { formatShortRange } from '../lib/datetime'
 import { shortName } from '../lib/series'
-import type { SearchResult } from '../types/api'
+import type { SearchResponse, SearchResult } from '../types/api'
 
 const MIN_LENGTH = 2
 const DELAY = 250
@@ -29,8 +29,8 @@ export default function SearchPage() {
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       api
-        .get<SearchResult[]>('/search/', { params: { q: query }, signal: controller.signal })
-        .then(({ data }) => setState({ query, results: data, failed: false }))
+        .get<SearchResponse>('/search/', { params: { q: query }, signal: controller.signal })
+        .then(({ data }) => setState({ query, results: data.events, failed: false }))
         .catch(() => !controller.signal.aborted && setState({ query, results: [], failed: true }))
     }, DELAY)
     return () => {
