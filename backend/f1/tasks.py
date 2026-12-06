@@ -11,6 +11,7 @@ from .services import F1ResultsSyncService
 from .telemetry import TelemetrySyncService
 
 RESYNC_DAYS = 3
+RESULTS_DELAY = timedelta(hours=3)
 MAX_EVENTS = 8
 LOCK = "sync_f1_results:running"
 LOCK_TIMEOUT = 60 * 60
@@ -19,10 +20,16 @@ TELEMETRY_DELAY = timedelta(hours=4)
 MAX_SESSIONS = 10
 
 
-def events_to_sync(today, season=None):
+def events_to_sync(now, season=None):
+    today = now.date()
     events = Event.objects.filter(
-        series__code="f1", season=season or today.year, is_cancelled=False, end_date__lt=today
+        series__code="f1", season=season or today.year, is_cancelled=False, start_date__lte=today
     ).order_by("start_date")
+    races = dict(
+        Session.objects.filter(event__in=events, type=Session.Type.RACE, start_time__isnull=False).values_list(
+            "event_id", "start_time"
+        )
+    )
     finished = set(
         SessionResult.objects.filter(session__event__in=events, session__type=Session.Type.RACE).values_list(
             "session__event_id", flat=True
@@ -32,8 +39,15 @@ def events_to_sync(today, season=None):
     return [
         event
         for event in events
-        if event.pk not in finished or event.end_date >= recent or last_status(event) != SyncRun.Status.OK
+        if race_is_over(event, races.get(event.pk), now)
+        and (event.pk not in finished or event.end_date >= recent or last_status(event) != SyncRun.Status.OK)
     ]
+
+
+def race_is_over(event, race_start, now):
+    if race_start is None:
+        return event.end_date < now.date()
+    return race_start + RESULTS_DELAY <= now
 
 
 def last_status(event):
@@ -52,7 +66,7 @@ def sync_f1_results(season=None):
 
 
 def run_sync(season):
-    events = events_to_sync(timezone.now().date(), season)
+    events = events_to_sync(timezone.now(), season)
     if not events:
         return "f1 results: nothing to sync"
     service = F1ResultsSyncService()

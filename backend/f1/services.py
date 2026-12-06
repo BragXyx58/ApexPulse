@@ -220,7 +220,7 @@ class F1ResultsSyncService:
 
     def _standings(self, event, kind):
         lists = self.jolpica.standings(event.season, event.round, kind)["MRData"]["StandingsTable"]["StandingsLists"]
-        if not lists:
+        if not lists or lists[0].get("round") != str(event.round):
             return []
         key = "DriverStandings" if kind == "driverStandings" else "ConstructorStandings"
         return lists[0][key]

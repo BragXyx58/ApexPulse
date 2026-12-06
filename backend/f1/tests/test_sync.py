@@ -166,6 +166,13 @@ class ResultsSyncTests(TestCase):
         team = ConstructorStanding.objects.get(event=self.event, position=1)
         self.assertEqual((team.constructor.name, team.points), ("Mercedes", Decimal("630")))
 
+    def test_standings_of_previous_round_are_skipped(self):
+        self.event.round = 20
+        self.event.save()
+        self.sync()
+        self.assertFalse(DriverStanding.objects.exists())
+        self.assertFalse(ConstructorStanding.objects.exists())
+
     def test_current_season_in_career(self):
         self.sync()
         season = DriverSeason.objects.get(driver__code="ANT", season=2026)
@@ -280,21 +287,29 @@ class TaskTests(TestCase):
         self.assertEqual((task.crontab.hour, task.crontab.minute), ("4", "20"))
 
     def test_finished_event_without_results(self):
-        self.assertEqual(events_to_sync(date(2026, 11, 20)), [self.event])
+        self.assertEqual(events_to_sync(utc(2026, 11, 20)), [self.event])
 
-    def test_event_not_finished_yet(self):
-        self.assertEqual(events_to_sync(date(2026, 11, 1)), [])
+    def test_race_still_going(self):
+        self.assertEqual(events_to_sync(utc(2026, 11, 1, 21)), [])
+
+    def test_same_evening_after_the_race(self):
+        self.assertEqual(events_to_sync(utc(2026, 11, 1, 23, 30)), [self.event])
+
+    def test_event_without_race_time_waits_for_next_day(self):
+        self.event.sessions.filter(type=Session.Type.RACE).update(start_time=None)
+        self.assertEqual(events_to_sync(utc(2026, 11, 1, 23, 30)), [])
+        self.assertEqual(events_to_sync(utc(2026, 11, 2, 4, 20)), [self.event])
 
     def test_recent_event_is_synced_again(self):
         F1ResultsSyncService(jolpica=FakeJolpica(), openf1=FakeOpenF1()).sync_event(self.event)
-        self.assertEqual(events_to_sync(date(2026, 11, 3)), [self.event])
-        self.assertEqual(events_to_sync(date(2026, 11, 20)), [])
+        self.assertEqual(events_to_sync(utc(2026, 11, 3)), [self.event])
+        self.assertEqual(events_to_sync(utc(2026, 11, 20)), [])
 
     def test_partial_event_is_synced_again(self):
         F1ResultsSyncService(jolpica=FakeJolpica(), openf1=FakeOpenF1(fail=True)).sync_event(self.event)
-        self.assertEqual(events_to_sync(date(2026, 11, 20)), [self.event])
+        self.assertEqual(events_to_sync(utc(2026, 11, 20)), [self.event])
         F1ResultsSyncService(jolpica=FakeJolpica(), openf1=FakeOpenF1()).sync_event(self.event)
-        self.assertEqual(events_to_sync(date(2026, 11, 20)), [])
+        self.assertEqual(events_to_sync(utc(2026, 11, 20)), [])
 
     def test_task_runs_service(self):
         run = SyncRun(status=SyncRun.Status.OK, created_count=3, updated_count=1)
