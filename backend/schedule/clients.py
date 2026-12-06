@@ -1,11 +1,14 @@
+import math
 import time
 
 import requests
+from django.core.cache import cache
 
 
 class HttpClient:
-    def __init__(self, min_interval_s=1.0, timeout=20, retries=2):
+    def __init__(self, min_interval_s=1.0, timeout=20, retries=2, name=None):
         self.min_interval_s = min_interval_s
+        self.name = name
         self.timeout = timeout
         self.retries = retries
         self.last_status = None
@@ -27,10 +30,22 @@ class HttpClient:
             return response.json()
 
     def _wait_rate_limit(self):
+        if self.name and self.min_interval_s:
+            self._wait_shared_slot()
+            return
         passed = time.monotonic() - self._last_request_at
         if passed < self.min_interval_s:
             time.sleep(self.min_interval_s - passed)
         self._last_request_at = time.monotonic()
+
+    def _wait_shared_slot(self):
+        ttl = math.ceil(self.min_interval_s) * 2
+        while True:
+            now = time.time()
+            slot = int(now // self.min_interval_s)
+            if cache.add(f"rate:{self.name}:{slot}", 1, ttl):
+                return
+            time.sleep((slot + 1) * self.min_interval_s - now)
 
     def _retry_on_429(self, response):
         retry_after = response.headers.get("Retry-After", "")
@@ -41,7 +56,7 @@ class JolpicaClient:
     base_url = "https://api.jolpi.ca/ergast/f1"
 
     def __init__(self, http=None):
-        self.http = http or HttpClient(min_interval_s=1)
+        self.http = http or HttpClient(min_interval_s=1, name="jolpica")
 
     def calendar(self, season):
         return self.http.get_json(f"{self.base_url}/{season}.json", {"limit": 100})
@@ -61,7 +76,7 @@ class OpenF1Client:
     base_url = "https://api.openf1.org/v1"
 
     def __init__(self, http=None):
-        self.http = http or HttpClient(min_interval_s=2)
+        self.http = http or HttpClient(min_interval_s=2, name="openf1")
 
     def sessions(self, year):
         return self._get("sessions", {"year": year})
@@ -110,7 +125,7 @@ class TheSportsDBClient:
 
     def __init__(self, api_key, http=None, min_interval_s=6):
         self.api_key = api_key
-        self.http = http or HttpClient(min_interval_s=min_interval_s)
+        self.http = http or HttpClient(min_interval_s=min_interval_s, name="thesportsdb")
 
     def events_round(self, league_id, season, round):
         return self.http.get_json(

@@ -5,7 +5,8 @@ from unittest import mock
 
 import requests
 from django.conf import settings
-from django.test import SimpleTestCase, TestCase
+from django.core.cache import cache
+from django.test import SimpleTestCase, TestCase, override_settings
 from django_celery_beat.models import PeriodicTask
 
 from schedule.clients import HttpClient
@@ -260,7 +261,22 @@ class SyncServiceTests(TestCase):
         self.assertTrue(self.dtm.logo_url.startswith("https://"))
 
 
+class FakeClock:
+    def __init__(self, now):
+        self.now = now
+
+    def time(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 class HttpClientTests(SimpleTestCase):
+    def setUp(self):
+        cache.clear()
+
     def response(self, status, headers=None):
         return mock.Mock(status_code=status, headers=headers or {}, json=mock.Mock(return_value={"ok": True}))
 
@@ -281,6 +297,21 @@ class HttpClientTests(SimpleTestCase):
         client.get_json("https://example.com")
         self.assertTrue(sleep.called)
         self.assertGreater(sleep.call_args[0][0], 5)
+
+    def requests_from(self, *names):
+        clock = FakeClock(1000.5)
+        with mock.patch("schedule.clients.time", clock):
+            for name in names:
+                client = HttpClient(min_interval_s=2, name=name)
+                client._session.get = mock.Mock(return_value=self.response(200))
+                client.get_json("https://example.com")
+        return clock.now
+
+    def test_interval_shared_between_clients(self):
+        self.assertEqual(self.requests_from("openf1", "openf1", "openf1"), 1004)
+
+    def test_other_api_does_not_wait(self):
+        self.assertEqual(self.requests_from("openf1", "jolpica"), 1000.5)
 
 
 class TaskTests(TestCase):
