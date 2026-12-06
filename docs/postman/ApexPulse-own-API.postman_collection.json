@@ -58,6 +58,10 @@
     {
       "key": "team_id",
       "value": ""
+    },
+    {
+      "key": "race_session_id",
+      "value": ""
     }
   ],
   "item": [
@@ -670,7 +674,8 @@
               "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
               "const data = pm.response.json();",
               "pm.test(\"race by default\", () => pm.expect(data.session.type).to.eql(\"RACE\"));",
-              "pm.test(\"one fastest lap\", () => pm.expect(data.results.filter(r => r.fastest_lap).length).to.eql(1));"
+              "pm.test(\"one fastest lap\", () => pm.expect(data.results.filter(r => r.fastest_lap).length).to.eql(1));",
+              "pm.collectionVariables.set(\"race_session_id\", data.session.id);"
             ]
           }
         }
@@ -741,6 +746,39 @@
             "exec": [
               "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
               "pm.test(\"has messages\", () => pm.expect(pm.response.json().messages.length).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics on Free",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/sessions/{{race_session_id}}/pace/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "sessions",
+            "{{race_session_id}}",
+            "pace",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 for Free\", () => pm.response.to.have.status(403));",
+              "pm.test(\"premium_required\", () => pm.expect(pm.response.json().code).to.eql(\"premium_required\"));",
+              "pm.test(\"link to pricing\", () => pm.expect(pm.response.json().pricing_url).to.eql(\"/pricing\"));"
             ]
           }
         }

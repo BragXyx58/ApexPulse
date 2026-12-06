@@ -84,6 +84,18 @@ class OpenF1Client:
     def race_control(self, session_key):
         return self._get("race_control", {"session_key": session_key})
 
+    def car_data(self, session_key, driver, start, end):
+        params = {
+            "session_key": session_key,
+            "driver_number": driver,
+            "date>": start.isoformat(),
+            "date<": end.isoformat(),
+        }
+        return self._get("car_data", params)
+
+    def weather(self, session_key):
+        return self._get("weather", {"session_key": session_key})
+
     def _get(self, path, params):
         try:
             return self.http.get_json(f"{self.base_url}/{path}", params)

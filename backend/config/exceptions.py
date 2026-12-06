@@ -9,6 +9,12 @@ class PremiumRequired(exceptions.PermissionDenied):
     default_code = "premium_required"
 
 
+class AnalyticsUnavailable(exceptions.APIException):
+    status_code = 503
+    default_detail = "Race data is not available right now. Try again in a minute."
+    default_code = "analytics_unavailable"
+
+
 class FavoriteSeriesLimit(exceptions.PermissionDenied):
     default_detail = "Free accounts can follow up to 3 series."
     default_code = "favorite_series_limit"
