@@ -17,6 +17,7 @@ from .serializers import (
     EventHeaderSerializer,
     SessionBriefSerializer,
 )
+from .telemetry import telemetry_state
 
 RESULT_ORDER = [
     Session.Type.RACE,
@@ -71,6 +72,7 @@ class F1DataView(viewsets.ViewSet):
                 "next": EventHeaderSerializer(following).data if following else None,
                 "sessions": SessionBriefSerializer(sessions, many=True).data,
                 "session": SessionBriefSerializer(session).data if session else None,
+                "telemetry": telemetry_state(session) if session and session.type in RACES else None,
                 "results": rows,
             }
         )

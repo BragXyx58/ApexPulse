@@ -15,6 +15,11 @@ class AnalyticsUnavailable(exceptions.APIException):
     default_code = "analytics_unavailable"
 
 
+class TelemetryMissing(exceptions.NotFound):
+    default_detail = "Lap data for this race is not loaded."
+    default_code = "no_telemetry"
+
+
 class FavoriteSeriesLimit(exceptions.PermissionDenied):
     default_detail = "Free accounts can follow up to 3 series."
     default_code = "favorite_series_limit"

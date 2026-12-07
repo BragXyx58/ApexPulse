@@ -323,7 +323,7 @@ function EventResults({ id }: { id: string }) {
               timeZone={timeZone}
             />
           )}
-          {race && <AnalyticsTeaser to={analytics} />}
+          {race && data.telemetry !== 'missing' && <AnalyticsTeaser to={analytics} />}
         </div>
       </div>
     </div>

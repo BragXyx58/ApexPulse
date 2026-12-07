@@ -69,7 +69,8 @@ function EventAnalytics({ id }: { id: string }) {
   const [picked, setPicked] = useState<string[] | null>(null)
   const results = useApi<ResultsResponse>(`/f1/events/${id}/results/`, { session: params.get('session') ?? 'RACE' })
   const session = results.data?.session
-  const sid = session && isRace(session.type) ? session.id : null
+  const missing = results.data?.telemetry === 'missing'
+  const sid = session && isRace(session.type) && !missing ? session.id : null
   const overview = useAnalytics<OverviewData>(sid ? `/f1/sessions/${sid}/overview/` : null)
   const strategy = useAnalytics<StrategyData>(sid ? `/f1/sessions/${sid}/strategy/` : null)
   const control = useApi<RaceControlResponse>(sid ? `/f1/events/${id}/race-control/` : null, {
@@ -126,7 +127,21 @@ function EventAnalytics({ id }: { id: string }) {
         )}
       </div>
 
-      {notReady ? (
+      {missing ? (
+        <section className="flex flex-col items-start gap-3 rounded-[22px] border border-line bg-surface p-6 lg:p-8">
+          <h2 className="type-heading-m text-fg lg:type-heading-l">No analytics for this race</h2>
+          <p className="max-w-[560px] type-body text-muted">
+            Lap data for this race is not loaded, so there are no pace, telemetry or tyre charts. The results are
+            there.
+          </p>
+          <ButtonLink
+            to={session.type === 'SPRINT' ? `/results/${id}?session=SPRINT` : `/results/${id}`}
+            variant="secondary"
+          >
+            Open results
+          </ButtonLink>
+        </section>
+      ) : notReady ? (
         <AnalyticsState loading={false} error={{ code: 'not_found', detail: '' }} onRetry={() => undefined} />
       ) : (
         <>

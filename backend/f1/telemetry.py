@@ -19,6 +19,15 @@ RED_FLAG = re.compile(r"^RED FLAG\b")
 RED_FLAG_END = re.compile(r"SESSION STARTED|SESSION RESUMED|STANDING START|ROLLING START")
 CHEQUERED = re.compile(r"CHEQUERED FLAG|SESSION FINISHED")
 NO_PARAMS = hashlib.sha1(b"{}").hexdigest()
+OPENF1_FIRST_SEASON = 2023
+
+
+def telemetry_state(session, now=None):
+    if Lap.objects.filter(session=session).exists():
+        return "ready"
+    if session.event.season == (now or timezone.now()).year:
+        return "pending"
+    return "missing"
 
 
 def seconds_to_ms(value):
@@ -280,6 +289,7 @@ class TelemetrySyncService:
                 run.http_status = http.last_status
             if http.rate_limited:
                 run.message = "\n".join(filter(None, [run.message, f"429 Too Many Requests: {http.rate_limited}"]))
+                http.rate_limited = 0
         run.finished_at = timezone.now()
         run.save()
         return run

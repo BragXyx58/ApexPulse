@@ -101,6 +101,14 @@ class AccessTests(AnalyticsTestCase):
     def test_only_races_and_sprints(self):
         self.assertEqual(self.get("pace", session=self.qualifying).status_code, 404)
 
+    def test_past_race_without_laps(self):
+        self.race.event.season = 2025
+        self.race.event.save()
+        Lap.objects.filter(session=self.race).delete()
+        response = self.get("strategy")
+        self.assertEqual((response.status_code, response.data["code"]), (404, "no_telemetry"))
+        self.delay.assert_not_called()
+
 
 class PaceTests(AnalyticsTestCase):
     def test_pending_then_ready(self):

@@ -82,6 +82,7 @@ class ResultsTests(F1ApiTestCase):
         self.assertEqual(winner["time"], "2:20:28.772")
         self.assertEqual((winner["best_lap_ms"], winner["points"]), (79328, Decimal("25.0")))
         self.assertEqual(len(data["results"]), 22)
+        self.assertEqual(data["telemetry"], "ready")
 
     def test_fastest_lap_and_retired(self):
         rows = self.url().data["results"]
@@ -95,6 +96,7 @@ class ResultsTests(F1ApiTestCase):
         self.assertEqual([r["driver"]["code"] for r in rows if r["favourite"]], ["NOR"])
 
     def test_other_session(self):
+        self.assertIsNone(self.url(session="qualifying").data["telemetry"])
         pole = self.url(session="qualifying").data["results"][0]
         self.assertEqual((pole["driver"]["code"], pole["time"], pole["fastest_lap"]), ("HAM", "1:16.514", False))
         self.assertEqual(self.url(session="FP1").data["results"][0]["driver"]["code"], "LEC")

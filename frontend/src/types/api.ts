@@ -138,6 +138,7 @@ export type ResultsResponse = {
   next: EventHeader | null
   sessions: SessionBrief[]
   session: SessionBrief | null
+  telemetry: 'ready' | 'pending' | 'missing' | null
   results: ResultRow[]
 }
 

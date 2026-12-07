@@ -12,7 +12,7 @@ from django_celery_beat.models import PeriodicTask
 from analytics.models import AnalyticsResult
 from f1.models import Driver, Lap, PitStop, SessionInterruption, Stint
 from f1.tasks import TELEMETRY_LOCK, sessions_for_telemetry, sync_f1_telemetry
-from f1.telemetry import PitStopClassifier, TelemetrySyncService
+from f1.telemetry import PitStopClassifier, TelemetrySyncService, telemetry_state
 from schedule.models import Event, Series, Session, SyncRun
 
 SOURCES = settings.BASE_DIR / "fixtures" / "sources" / "openf1"
@@ -255,6 +255,13 @@ class TelemetrySyncTests(TestCase):
         self.session.openf1_session_key = None
         run = self.sync()
         self.assertEqual(run.status, SyncRun.Status.ERROR)
+
+    def test_state(self):
+        late_2026 = datetime(2026, 12, 7, tzinfo=timezone.utc)
+        self.assertEqual(telemetry_state(self.session, late_2026), "pending")
+        self.assertEqual(telemetry_state(self.session, datetime(2027, 3, 1, tzinfo=timezone.utc)), "missing")
+        self.sync()
+        self.assertEqual(telemetry_state(self.session, late_2026), "ready")
 
 
 class TelemetryTaskTests(TestCase):

@@ -5,9 +5,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permissions import IsPremium
-from config.exceptions import AnalyticsUnavailable
+from config.exceptions import AnalyticsUnavailable, TelemetryMissing
 from f1.models import Lap, SessionResult
 from f1.serializers import SessionBriefSerializer
+from f1.telemetry import telemetry_state
 from schedule.models import Session
 
 from .models import AnalyticsResult
@@ -86,6 +87,8 @@ class F1AnalyticsView(viewsets.ViewSet):
         ).first()
         if session is None:
             raise Http404
+        if telemetry_state(session) == "missing":
+            raise TelemetryMissing()
         return session
 
     @staticmethod
