@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from schedule.models import Event, Session
+from schedule.serializers import CircuitSerializer
 
 from .models import Constructor, Driver
 
@@ -35,6 +36,13 @@ class EventBriefSerializer(serializers.ModelSerializer):
     class Meta:
         model = Event
         fields = ["id", "name", "season", "round", "start_date", "end_date"]
+
+
+class EventHeaderSerializer(EventBriefSerializer):
+    circuit = CircuitSerializer(read_only=True)
+
+    class Meta(EventBriefSerializer.Meta):
+        fields = EventBriefSerializer.Meta.fields + ["circuit"]
 
 
 class SessionBriefSerializer(serializers.ModelSerializer):

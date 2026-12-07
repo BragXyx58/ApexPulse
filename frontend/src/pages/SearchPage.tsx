@@ -6,13 +6,16 @@ import Icon from '../components/ui/Icon'
 import { useSeries } from '../hooks/useSeries'
 import { cx } from '../lib/cx'
 import { formatShortRange } from '../lib/datetime'
+import { fullName } from '../lib/f1'
 import { shortName } from '../lib/series'
-import type { SearchResponse, SearchResult } from '../types/api'
+import type { SearchResponse } from '../types/api'
 
 const MIN_LENGTH = 2
 const DELAY = 250
 
-type State = { query: string; results: SearchResult[]; failed: boolean }
+type State = { query: string; data: SearchResponse | null; failed: boolean }
+
+type Person = { key: string; to: string; title: string; detail: string; color?: string }
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
@@ -30,8 +33,8 @@ export default function SearchPage() {
     const timer = window.setTimeout(() => {
       api
         .get<SearchResponse>('/search/', { params: { q: query }, signal: controller.signal })
-        .then(({ data }) => setState({ query, results: data.events, failed: false }))
-        .catch(() => !controller.signal.aborted && setState({ query, results: [], failed: true }))
+        .then(({ data }) => setState({ query, data, failed: false }))
+        .catch(() => !controller.signal.aborted && setState({ query, data: null, failed: true }))
     }, DELAY)
     return () => {
       window.clearTimeout(timer)
@@ -40,20 +43,54 @@ export default function SearchPage() {
   }, [query])
 
   const current = state?.query === query ? state : null
+  const found = current?.data
+  const people: Person[] = [
+    ...(found?.drivers ?? []).map((driver) => ({
+      key: `driver-${driver.id}`,
+      to: `/drivers/${driver.id}`,
+      title: fullName(driver),
+      detail: ['Driver', driver.code, driver.number && `#${driver.number}`].filter(Boolean).join(', '),
+    })),
+    ...(found?.constructors ?? []).map((team) => ({
+      key: `team-${team.id}`,
+      to: `/teams/${team.id}`,
+      title: team.name,
+      detail: 'Team',
+      color: team.color,
+    })),
+  ]
 
   let content
   if (query.length < MIN_LENGTH) {
     content = <p className="py-6 text-center type-body-s text-muted">Type at least 2 characters.</p>
   } else if (!current) {
     content = <p className="py-6 text-center type-body-s text-muted">Searching…</p>
-  } else if (current.failed) {
+  } else if (current.failed || !found) {
     content = <p className="py-6 text-center type-body-s text-muted">Search is not available right now.</p>
-  } else if (!current.results.length) {
+  } else if (!found.events.length && !people.length) {
     content = <p className="py-6 text-center type-body-s text-muted">Nothing found for “{query}”.</p>
   } else {
     content = (
       <ul>
-        {current.results.map((result) => {
+        {people.map((item) => (
+          <li key={item.key} className="border-t border-line first:border-t-0">
+            <Link
+              to={item.to}
+              className="flex items-center gap-3 py-3 transition hover:bg-surface-2/60 lg:gap-5 lg:px-[22px] lg:py-4"
+            >
+              <span className="w-[88px] shrink-0 type-caption-s text-muted lg:w-28">F1</span>
+              <span
+                className="h-8 w-[3px] shrink-0 rounded-sm lg:h-9 lg:w-1"
+                style={{ backgroundColor: item.color ?? 'var(--color-series-f1)' }}
+              />
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate type-body-s-semibold text-fg lg:type-body-bold">{item.title}</span>
+                <span className="truncate type-caption-s text-muted lg:type-caption">{item.detail}</span>
+              </div>
+            </Link>
+          </li>
+        ))}
+        {found.events.map((result) => {
           const item = byCode[result.series]
           const place = [result.circuit?.name, result.circuit?.country].filter(Boolean).join(', ')
           return (
@@ -106,7 +143,7 @@ export default function SearchPage() {
             const value = event.target.value.trim()
             setParams(value ? { q: value } : {}, { replace: true })
           }}
-          placeholder="Event, circuit, city or country"
+          placeholder="Event, circuit, country, driver or team"
           className="h-12 w-full rounded-xl border border-line bg-surface pr-3.5 pl-10 type-body text-fg placeholder:text-[#8a909b] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent"
         />
       </label>

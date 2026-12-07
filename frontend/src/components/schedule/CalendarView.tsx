@@ -6,6 +6,7 @@ import { useSeries } from '../../hooks/useSeries'
 import { useTimezone } from '../../hooks/useTimezone'
 import { cx } from '../../lib/cx'
 import { dayKey, monthBounds, monthTitle, shiftMonth, type Month } from '../../lib/datetime'
+import { resultsReady } from '../../lib/f1'
 import IconButton from '../ui/IconButton'
 import SegmentedControl from '../ui/SegmentedControl'
 import EventRow from './EventRow'
@@ -49,6 +50,7 @@ export default function CalendarView({
   const shown = events.filter((event) => visible.includes(event.series))
   const title = monthTitle(month, Number(today.slice(0, 4)))
   const usingFavorites = Boolean(user && favorites.length) && picked === null
+  const now = new Date().getTime()
 
   return (
     <section className={cx('flex flex-col gap-2.5 lg:gap-[18px]', className)}>
@@ -112,6 +114,7 @@ export default function CalendarView({
                   timeZone={timeZone}
                   today={today}
                   compact={compact}
+                  results={Boolean(user) && event.series === 'f1' && resultsReady(event, now)}
                 />
               ))}
             </ul>

@@ -12,6 +12,7 @@ type Props = {
   timeZone: string
   today: string
   compact?: boolean
+  results?: boolean
 }
 
 function mobileDetail(event: CalendarEvent, seriesName: string, timeZone: string) {
@@ -30,7 +31,7 @@ function mobileDetail(event: CalendarEvent, seriesName: string, timeZone: string
   return `${seriesName}, ${name} ${weekday} ${formatTime(session.start_time, timeZone)}`
 }
 
-export default function EventRow({ event, series, timeZone, today, compact = false }: Props) {
+export default function EventRow({ event, series, timeZone, today, compact = false, results = false }: Props) {
   const dates = formatDateRange(event.start_date, event.end_date)
   const seriesName = series ? shortName(series) : event.series.toUpperCase()
   const color = series?.color ?? 'var(--color-muted)'
@@ -39,13 +40,14 @@ export default function EventRow({ event, series, timeZone, today, compact = fal
   const place = compact ? (event.circuit?.locality ?? event.circuit?.name) : event.circuit?.name
 
   return (
-    <li className="border-t border-line first:border-t-0">
+    <li className="relative border-t border-line first:border-t-0">
       <Link
         to={`/events/${event.id}`}
         className={cx(
           'flex items-center gap-3 py-3 transition hover:bg-surface-2/60 lg:gap-5 lg:px-[22px]',
           compact ? 'lg:py-4' : 'lg:py-[18px]',
           past && 'opacity-70',
+          results && 'lg:pr-[112px]',
         )}
       >
         <span className="w-[46px] shrink-0 type-mono-s-bold text-fg lg:hidden">{dates.days}</span>
@@ -102,6 +104,14 @@ export default function EventRow({ event, series, timeZone, today, compact = fal
           </span>
         )}
       </Link>
+      {results && (
+        <Link
+          to={`/results/${event.id}`}
+          className="absolute top-1/2 right-[22px] hidden h-7 -translate-y-1/2 items-center rounded-[10px] bg-tint px-2.5 type-caption-semibold text-accent-text transition hover:brightness-95 lg:inline-flex"
+        >
+          Results
+        </Link>
+      )}
     </li>
   )
 }

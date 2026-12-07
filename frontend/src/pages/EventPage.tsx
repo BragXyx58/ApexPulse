@@ -13,6 +13,7 @@ import { useNow } from '../hooks/useNow'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
 import { formatDateRange, formatSessionDay, formatTime } from '../lib/datetime'
+import { resultsReady } from '../lib/f1'
 import { shortName } from '../lib/series'
 
 const stripes = [
@@ -50,6 +51,7 @@ export default function EventPage() {
     ? undefined
     : event.sessions.find((session) => session.start_time && Date.parse(session.start_time) > now)
   const place = [event.circuit?.name, event.circuit?.locality, event.circuit?.country].filter(Boolean).join(', ')
+  const results = Boolean(user) && event.series.code === 'f1' && resultsReady(event, now)
 
   return (
     <div className={cx(pageWidth, 'flex flex-col gap-5 pt-4 pb-16 lg:pt-7')}>
@@ -88,6 +90,11 @@ export default function EventPage() {
               {next.name}, {formatSessionDay(next.start_time, timeZone)} at {formatTime(next.start_time, timeZone)}
             </p>
           </div>
+        )}
+        {results && (
+          <ButtonLink to={`/results/${event.id}`} variant="on-dark" size="l" className="relative self-start">
+            Results
+          </ButtonLink>
         )}
       </section>
 

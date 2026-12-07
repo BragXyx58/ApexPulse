@@ -119,3 +119,9 @@ export function countdown(ms: number) {
     seconds: pad(total % 60),
   }
 }
+
+const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+export function formatLongDate(value: string) {
+  return longDate.format(parseDay(value))
+}

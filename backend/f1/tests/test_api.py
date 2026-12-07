@@ -99,6 +99,12 @@ class ResultsTests(F1ApiTestCase):
         self.assertEqual((pole["driver"]["code"], pole["time"], pole["fastest_lap"]), ("HAM", "1:16.514", False))
         self.assertEqual(self.url(session="FP1").data["results"][0]["driver"]["code"], "LEC")
 
+    def test_neighbour_rounds(self):
+        self.future_races(2)
+        data = self.url().data
+        self.assertEqual((data["previous"], data["next"]["name"]), (None, "Round 20"))
+        self.assertIn("circuit", data["event"])
+
     def test_session_without_results(self):
         self.assertEqual(self.url(session="SPRINT").status_code, 404)
 
@@ -139,8 +145,12 @@ class StandingsTests(F1ApiTestCase):
 
     def test_champion_when_title_is_decided(self):
         self.future_races(4)
-        champion = self.client.get("/api/f1/standings/drivers/").data["champion"]
+        data = self.client.get("/api/f1/standings/drivers/").data
+        champion = data["champion"]
         self.assertEqual((champion["driver"]["code"], champion["round"]), ("ANT", 19))
+        self.assertEqual((champion["points_left"], champion["rounds_left"], data["rounds"]), (100, 4, 5))
+        self.assertEqual((champion["runner_up"]["driver"]["code"], champion["runner_up"]["points"]), ("VER", 261))
+        self.assertEqual((champion["decided"]["event"]["round"], champion["decided"]["rounds_left"]), (19, 4))
 
     def test_no_champion_while_title_is_open(self):
         self.future_races(5)

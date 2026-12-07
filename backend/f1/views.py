@@ -14,6 +14,7 @@ from .serializers import (
     DriverDetailSerializer,
     DriverSerializer,
     EventBriefSerializer,
+    EventHeaderSerializer,
     SessionBriefSerializer,
 )
 
@@ -62,9 +63,12 @@ class F1DataView(viewsets.ViewSet):
                 }
                 for result in results
             ]
+        previous, following = self._neighbours(event)
         return Response(
             {
-                "event": EventBriefSerializer(event).data,
+                "event": EventHeaderSerializer(event).data,
+                "previous": EventHeaderSerializer(previous).data if previous else None,
+                "next": EventHeaderSerializer(following).data if following else None,
                 "sessions": SessionBriefSerializer(sessions, many=True).data,
                 "session": SessionBriefSerializer(session).data if session else None,
                 "results": rows,
@@ -107,8 +111,9 @@ class F1DataView(viewsets.ViewSet):
             .order_by("-round")
             .first()
         )
+        rounds = Event.objects.filter(series__code="f1", season=season, is_cancelled=False).count()
         if event is None:
-            return Response({"season": season, "event": None, "champion": None, "standings": []})
+            return Response({"season": season, "rounds": rounds, "event": None, "champion": None, "standings": []})
 
         if kind == "drivers":
             standings = DriverStanding.objects.filter(event=event).select_related("driver")
@@ -141,7 +146,8 @@ class F1DataView(viewsets.ViewSet):
         return Response(
             {
                 "season": season,
-                "event": EventBriefSerializer(event).data,
+                "rounds": rounds,
+                "event": EventHeaderSerializer(event).data,
                 "champion": self._champion(kind, event, rows),
                 "standings": rows,
             }
@@ -278,6 +284,14 @@ class F1DataView(viewsets.ViewSet):
         )
 
     @staticmethod
+    def _neighbours(event):
+        events = Event.objects.filter(series__code="f1", season=event.season, is_cancelled=False)
+        events = events.select_related("circuit")
+        previous = events.filter(round__lt=event.round).order_by("-round").first()
+        following = events.filter(round__gt=event.round).order_by("round").first()
+        return previous, following
+
+    @staticmethod
     def _event(event_id):
         event = Event.objects.filter(pk=event_id, series__code="f1").first()
         if event is None:
@@ -356,28 +370,51 @@ class F1DataView(viewsets.ViewSet):
             return {}
         return {getattr(s, key): s for s in model.objects.filter(event=event)}
 
-    @staticmethod
-    def _champion(kind, event, rows):
+    @classmethod
+    def _champion(cls, kind, event, rows):
         if not rows:
             return None
-        left = (
+        races = list(
             Session.objects.filter(
-                event__series__code="f1",
-                event__season=event.season,
-                event__round__gt=event.round,
-                event__is_cancelled=False,
-                type__in=RACES,
-            )
-            .values("type")
-            .annotate(count=Count("id"))
+                event__series__code="f1", event__season=event.season, event__is_cancelled=False, type__in=RACES
+            ).values_list("event__round", "type")
         )
-        points_left = sum(MAX_POINTS[kind][row["type"]] * row["count"] for row in left)
+
+        def points_left(after):
+            return sum(MAX_POINTS[kind][session_type] for number, session_type in races if number > after)
+
+        def rounds_left(after):
+            return len({number for number, _ in races if number > after})
+
         leader = rows[0]
-        second = rows[1]["points"] if len(rows) > 1 else 0
-        if leader["points"] - second <= points_left:
+        runner_up = rows[1] if len(rows) > 1 else None
+        if leader["points"] - (runner_up["points"] if runner_up else 0) <= points_left(event.round):
             return None
+        decided = cls._decided(kind, event, points_left)
         key = "driver" if kind == "drivers" else "constructor"
-        return {key: leader[key], "points": leader["points"], "round": event.round}
+        return {
+            key: leader[key],
+            "points": leader["points"],
+            "round": event.round,
+            "points_left": points_left(event.round),
+            "rounds_left": rounds_left(event.round),
+            "runner_up": {key: runner_up[key], "points": runner_up["points"]} if runner_up else None,
+            "decided": {"event": EventHeaderSerializer(decided).data, "rounds_left": rounds_left(decided.round)},
+        }
+
+    @classmethod
+    def _decided(cls, kind, event, points_left):
+        model = DriverStanding if kind == "drivers" else ConstructorStanding
+        tops = {}
+        standings = model.objects.filter(
+            event__series__code="f1", event__season=event.season, event__round__lte=event.round, position__lte=2
+        ).select_related("event__circuit")
+        for standing in standings.order_by("event__round", "position"):
+            tops.setdefault(standing.event, []).append(standing.points)
+        for past, points in tops.items():
+            if points[0] - (points[1] if len(points) > 1 else 0) > points_left(past.round):
+                return past
+        return event
 
     @staticmethod
     def _favourite_drivers(user):
