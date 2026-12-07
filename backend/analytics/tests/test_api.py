@@ -202,6 +202,7 @@ class OverviewTests(AnalyticsTestCase):
         data = self.get("overview").data
         numbers = data["numbers"]
         self.assertEqual((numbers["winner"]["code"], numbers["fastest_lap"]["driver"]["code"]), ("VER", "HAM"))
+        self.assertIn("lap", numbers["fastest_lap"])
         self.assertEqual((numbers["safety_cars"], numbers["red_flags"], numbers["retirements"]), (1, 1, 5))
         verstappen = data["start_finish"][0]
         self.assertEqual((verstappen["grid"], verstappen["position"], verstappen["gained"]), (5, 1, 4))

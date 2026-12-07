@@ -75,11 +75,15 @@ class RegisterSerializer(serializers.Serializer):
 
 class MeSerializer(serializers.ModelSerializer):
     timezone = serializers.CharField(validators=[validate_timezone])
+    is_premium = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "email", "timezone", "consent_at", "date_joined"]
+        fields = ["id", "email", "timezone", "consent_at", "date_joined", "is_premium"]
         read_only_fields = ["id", "email", "consent_at", "date_joined"]
+
+    def get_is_premium(self, user):
+        return user.is_premium()
 
 
 class PasswordChangeSerializer(serializers.Serializer):

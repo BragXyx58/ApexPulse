@@ -164,6 +164,10 @@ class AnalyticsService:
         stops = PitStop.objects.filter(session=session)
         interruptions = list(SessionInterruption.objects.filter(session=session).values_list("kind", flat=True))
         fastest = min((r for r in results if r.fastest_lap_ms), key=lambda r: r.fastest_lap_ms, default=None)
+        fastest_lap = None
+        if fastest:
+            laps = Lap.objects.filter(session=session, driver=fastest.driver, lap_time_ms=fastest.fastest_lap_ms)
+            fastest_lap = laps.values_list("lap_number", flat=True).first()
         winner = next((r for r in results if r.position == 1), None)
         total = Lap.objects.filter(session=session).aggregate(total=Max("lap_number"))["total"]
         return {
@@ -182,7 +186,9 @@ class AnalyticsService:
                 "laps": total or (winner.laps if winner else None),
                 "winner": DriverSerializer(winner.driver).data if winner else None,
                 "fastest_lap": (
-                    {"driver": DriverSerializer(fastest.driver).data, "ms": fastest.fastest_lap_ms} if fastest else None
+                    {"driver": DriverSerializer(fastest.driver).data, "ms": fastest.fastest_lap_ms, "lap": fastest_lap}
+                    if fastest
+                    else None
                 ),
                 "pit_stops": stops.filter(kind=PitStop.Kind.REGULAR).count(),
                 "safety_cars": interruptions.count(SessionInterruption.Kind.SAFETY_CAR),

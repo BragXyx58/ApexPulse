@@ -219,6 +219,7 @@ class MeTests(ApiTestCase):
         response = self.client.get("/api/me/")
         self.assertEqual(response.data["email"], "max@example.com")
         self.assertEqual(response.data["timezone"], "UTC")
+        self.assertFalse(response.data["is_premium"])
 
     def test_change_timezone(self):
         response = self.client.patch("/api/me/", {"timezone": "America/New_York"})

@@ -33,7 +33,7 @@ export default function Header() {
               }
             >
               {item.label}
-              {item.premium && <Badge />}
+              {item.premium && !user?.is_premium && <Badge />}
             </NavLink>
           ))}
         </nav>
@@ -46,7 +46,7 @@ export default function Header() {
               onClick={toggle}
             />
             <Link to="/settings" aria-label="Profile and settings" className="rounded-full">
-              <Avatar email={user.email} />
+              <Avatar email={user.email} premium={user.is_premium} />
             </Link>
           </div>
         ) : (

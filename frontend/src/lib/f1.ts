@@ -96,3 +96,27 @@ export function resultsReady(event: { is_cancelled: boolean; sessions: EventSess
   const race = event.sessions.find((session) => session.type === 'RACE')
   return !event.is_cancelled && Boolean(race?.start_time && Date.parse(race.start_time) + RESULTS_DELAY_MS < now)
 }
+
+export const COMPOUNDS: Record<string, { label: string; color: string; text: string }> = {
+  SOFT: { label: 'Soft', color: '#da291c', text: '#ffffff' },
+  MEDIUM: { label: 'Medium', color: '#f5c518', text: '#1a1300' },
+  HARD: { label: 'Hard', color: '#eceef2', text: '#111317' },
+  INTERMEDIATE: { label: 'Intermediate', color: '#2fa84f', text: '#ffffff' },
+  WET: { label: 'Wet', color: '#2f6fd6', text: '#ffffff' },
+}
+
+export function compound(name: string) {
+  return COMPOUNDS[name] ?? { label: 'Unknown', color: '#5a616e', text: '#ffffff' }
+}
+
+export function lineStyles(lines: { driver: { id: string }; constructor: { color: string } | null }[]) {
+  const seen = new Set<string>()
+  return Object.fromEntries(
+    lines.map(({ driver, constructor }) => {
+      const color = constructor?.color || '#9aa1ad'
+      const dashed = seen.has(color)
+      seen.add(color)
+      return [driver.id, { color, dashed }]
+    }),
+  )
+}

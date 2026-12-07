@@ -77,6 +77,7 @@ export default function ResultsPage() {
 }
 
 function EventResults({ id }: { id: string }) {
+  const { user } = useAuth()
   const timeZone = useTimezone()
   const [params] = useSearchParams()
   const { data, error, loading } = useApi<ResultsResponse>(`/f1/events/${id}/results/`, {
@@ -107,6 +108,8 @@ function EventResults({ id }: { id: string }) {
 
   const { event } = data
   const where = event.circuit?.name
+  const sprint = session?.type === 'SPRINT' ? '?session=SPRINT' : ''
+  const analytics = user?.is_premium ? `/analytics/${id}${sprint}` : undefined
 
   return (
     <div className={page}>
@@ -177,7 +180,7 @@ function EventResults({ id }: { id: string }) {
               timeZone={timeZone}
             />
           )}
-          {race && <AnalyticsTeaser />}
+          {race && <AnalyticsTeaser to={analytics} />}
         </div>
       </div>
     </div>

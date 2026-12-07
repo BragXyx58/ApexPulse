@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router-dom'
 import GuestOnly from './auth/GuestOnly'
 import RequireAuth from './auth/RequireAuth'
 import AppLayout from './components/layout/AppLayout'
+import AnalyticsPage from './pages/AnalyticsPage'
 import CalendarPage from './pages/CalendarPage'
 import DriverPage from './pages/DriverPage'
 import EventPage from './pages/EventPage'
@@ -47,6 +48,8 @@ export const router = createBrowserRouter([
       { path: 'standings', element: <StandingsPage /> },
       { path: 'drivers/:id', element: <DriverPage /> },
       { path: 'teams/:id', element: <TeamPage /> },
+      { path: 'analytics', element: <AnalyticsPage /> },
+      { path: 'analytics/:id', element: <AnalyticsPage /> },
       { path: 'search', element: <SearchPage /> },
       {
         path: 'settings',

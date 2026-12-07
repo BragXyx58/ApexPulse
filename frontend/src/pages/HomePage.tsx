@@ -97,7 +97,7 @@ export default function HomePage() {
             {standings && standings.standings.length > 0 && <DriversCard standings={standings} />}
           </div>
         )}
-        <PremiumTeaser />
+        {!user.is_premium && <PremiumTeaser />}
       </div>
     </>
   )

@@ -4,6 +4,7 @@ export type User = {
   timezone: string
   consent_at: string | null
   date_joined: string
+  is_premium: boolean
 }
 
 export type Tokens = {
@@ -133,11 +134,19 @@ export type RaceControlMessage = {
   message: string
 }
 
+export type Interruption = {
+  kind: 'SAFETY_CAR' | 'VSC' | 'RED_FLAG'
+  lap: number | null
+  started_at: string
+  ended_at: string | null
+}
+
 export type RaceControlResponse = {
   event: EventBrief
   sessions: SessionBrief[]
   session: SessionBrief | null
   messages: RaceControlMessage[]
+  interruptions: Interruption[]
 }
 
 export type DriverStanding = {
@@ -213,4 +222,61 @@ export type ConstructorPage = {
   stats: { position: number | null; points: number; wins: number; podiums: number; poles: number }
   drivers: { driver: DriverBrief; points: number }[]
   results: { event: EventBrief; points: number; best_position: number | null }[]
+}
+
+export type DriverLine = { driver: DriverBrief; constructor: ConstructorBrief | null }
+
+export type PaceData = {
+  laps: number[]
+  drivers: (DriverLine & { times: (number | null)[]; pit_laps: number[] })[]
+  zones: { kind: Interruption['kind']; from_lap: number | null; to_lap: number }[]
+}
+
+export type TelemetryPoint = { t: number; speed: number | null; throttle: number | null; brake: number | null }
+
+export type TelemetryData = {
+  lap: number
+  drivers: (DriverLine & { lap_time_ms: number | null; points: TelemetryPoint[] })[]
+}
+
+export type Stint = {
+  number: number
+  compound: string
+  lap_start: number
+  lap_end: number | null
+  tyre_age_at_start: number | null
+}
+
+export type StrategyData = {
+  drivers: (DriverLine & {
+    position: number | null
+    stints: Stint[]
+    pit_stops: { lap: number; duration_s: number | null; tyre_change: boolean }[]
+    red_flag_stops: { lap: number; duration_s: number | null; parked: boolean; tyre_change: boolean }[]
+  })[]
+}
+
+export type OverviewData = {
+  start_finish: (DriverLine & {
+    grid: number | null
+    position: number | null
+    position_text: string
+    gained: number | null
+  })[]
+  numbers: {
+    laps: number | null
+    winner: DriverBrief | null
+    fastest_lap: { driver: DriverBrief; ms: number; lap: number | null } | null
+    pit_stops: number
+    safety_cars: number
+    virtual_safety_cars: number
+    red_flags: number
+    retirements: number
+  }
+  weather: {
+    air: { min: number; max: number } | null
+    track: { min: number; max: number } | null
+    humidity: number | null
+    rain: boolean
+  }
 }
