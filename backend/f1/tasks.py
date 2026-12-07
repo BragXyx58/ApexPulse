@@ -93,10 +93,12 @@ def sessions_for_telemetry(now, season=None):
         .order_by("start_time")
     )
     with_laps = set(Lap.objects.filter(session__in=sessions).values_list("session_id", flat=True))
+    recent = now - timedelta(days=RESYNC_DAYS)
     return [
         session
         for session in sessions
-        if session.pk not in with_laps or telemetry_status(session) != SyncRun.Status.OK
+        if session.pk not in with_laps
+        or (session.start_time > recent and telemetry_status(session) != SyncRun.Status.OK)
     ]
 
 

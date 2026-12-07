@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django_celery_beat.models import PeriodicTask
 
+from analytics.models import AnalyticsResult
 from f1.models import Driver, Lap, PitStop, SessionInterruption, Stint
 from f1.tasks import TELEMETRY_LOCK, sessions_for_telemetry, sync_f1_telemetry
 from f1.telemetry import PitStopClassifier, TelemetrySyncService
@@ -235,6 +236,21 @@ class TelemetrySyncTests(TestCase):
         run = self.sync(FakeOpenF1(laps=False))
         self.assertEqual(run.status, SyncRun.Status.PARTIAL)
 
+    def test_tyres_not_published_yet(self):
+        late = FakeOpenF1()
+        late.stints = lambda session_key: [{**row, "compound": None} for row in load("stinty-shiny.json")[:1]]
+        run = self.sync(late)
+        self.assertEqual(run.status, SyncRun.Status.PARTIAL)
+        self.assertEqual(run.message, "OpenF1 has no tyre compound for 1 stints yet")
+        self.assertEqual(Stint.objects.get().compound, "")
+
+    def test_new_data_clears_cached_charts(self):
+        for kind in [AnalyticsResult.Kind.PACE, AnalyticsResult.Kind.WEATHER]:
+            AnalyticsResult.objects.create(session=self.session, kind=kind, params_hash=kind, data={})
+        self.sync()
+        kinds = AnalyticsResult.objects.values_list("kind", flat=True).distinct()
+        self.assertEqual(sorted(kinds), ["RACE_CONTROL", "WEATHER"])
+
     def test_session_without_key(self):
         self.session.openf1_session_key = None
         run = self.sync()
@@ -260,6 +276,13 @@ class TelemetryTaskTests(TestCase):
     def test_partial_race_is_synced_again(self):
         TelemetrySyncService(openf1=FakeOpenF1(laps=False)).sync_session(self.session)
         self.assertEqual(sessions_for_telemetry(utc(2026, 11, 2, 4, 40)), [self.session])
+
+    def test_missing_tyres_are_retried_for_a_few_days(self):
+        late = FakeOpenF1()
+        late.stints = lambda session_key: [{**row, "compound": None} for row in load("stinty-shiny.json")]
+        TelemetrySyncService(openf1=late).sync_session(self.session)
+        self.assertEqual(sessions_for_telemetry(utc(2026, 11, 3, 4, 40)), [self.session])
+        self.assertEqual(sessions_for_telemetry(utc(2026, 11, 6, 4, 40)), [])
 
     def test_qualifying_is_not_synced(self):
         self.session.type = Session.Type.QUALIFYING

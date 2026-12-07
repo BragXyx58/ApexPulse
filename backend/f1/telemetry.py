@@ -124,8 +124,18 @@ class TelemetrySyncService:
                 run.created_count += counts[0]
                 run.updated_count += counts[1]
 
-        run.status = SyncRun.Status.OK if laps else SyncRun.Status.PARTIAL
-        run.message = "" if laps else "OpenF1 has no laps for this session yet"
+        if run.created_count or run.updated_count:
+            AnalyticsResult.objects.filter(
+                session=session, kind__in=[AnalyticsResult.Kind.PACE, AnalyticsResult.Kind.TELEMETRY]
+            ).delete()
+        unknown = sum(1 for row in stints if row.get("compound") not in Stint.Compound.values)
+        run.status = SyncRun.Status.OK
+        if not laps:
+            run.status = SyncRun.Status.PARTIAL
+            run.message = "OpenF1 has no laps for this session yet"
+        elif unknown:
+            run.status = SyncRun.Status.PARTIAL
+            run.message = f"OpenF1 has no tyre compound for {unknown} stints yet"
         return self._finish(run)
 
     @staticmethod
