@@ -134,6 +134,29 @@ class RaceControlTests(F1ApiTestCase):
         self.assertEqual((data["session"], data["messages"]), (None, []))
 
 
+class SeasonTests(F1ApiTestCase):
+    def test_seasons_with_results(self):
+        self.assertEqual(self.client.get("/api/f1/seasons/").data["seasons"][0], 2026)
+
+    def test_season_events(self):
+        self.future_races(2)
+        events = self.client.get("/api/f1/seasons/2026/events/").data["events"]
+        statuses = [(event["round"], event["status"]) for event in events]
+        self.assertEqual(statuses, [(19, "finished"), (20, "next"), (21, "upcoming")])
+        mexico = events[0]
+        self.assertEqual([row["driver"]["code"] for row in mexico["podium"]], ["VER", "HAM", "ANT"])
+        self.assertEqual((mexico["pole"]["driver"]["code"], mexico["sprint"]), ("HAM", False))
+
+    def test_cancelled_round(self):
+        self.future_races(1)
+        Event.objects.filter(round=20).update(is_cancelled=True)
+        events = self.client.get("/api/f1/seasons/2026/events/").data["events"]
+        self.assertEqual(events[1]["status"], "cancelled")
+
+    def test_unknown_season(self):
+        self.assertEqual(self.client.get("/api/f1/seasons/1949/events/").status_code, 404)
+
+
 class StandingsTests(F1ApiTestCase):
     def test_drivers(self):
         data = self.client.get("/api/f1/standings/drivers/").data

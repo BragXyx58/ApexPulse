@@ -201,6 +201,10 @@ class ResultsSyncTests(TestCase):
         self.assertEqual(Constructor.objects.get(jolpica_id="mclaren").color, "#F47600")
         self.assertEqual(Constructor.objects.get(jolpica_id="ferrari").color, "#ED1131")
 
+    def test_past_season_keeps_current_colours(self):
+        F1ResultsSyncService(jolpica=self.jolpica, openf1=self.openf1, history=True).sync_event(self.event)
+        self.assertEqual(Constructor.objects.get(jolpica_id="mclaren").color, "")
+
     def test_practice_from_openf1(self):
         self.sync()
         fp1 = self.session(Session.Type.FP1)

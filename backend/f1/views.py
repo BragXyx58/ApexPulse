@@ -153,6 +153,65 @@ class F1DataView(viewsets.ViewSet):
             }
         )
 
+    def seasons(self, request):
+        seasons = set(
+            SessionResult.objects.filter(session__event__series__code="f1").values_list(
+                "session__event__season", flat=True
+            )
+        )
+        year = timezone.now().year
+        if Event.objects.filter(series__code="f1", season=year).exists():
+            seasons.add(year)
+        return Response({"seasons": sorted(seasons, reverse=True)})
+
+    def season_events(self, request, season):
+        events = list(
+            Event.objects.filter(series__code="f1", season=season)
+            .select_related("circuit")
+            .prefetch_related("sessions")
+            .order_by("round")
+        )
+        if not events:
+            raise Http404
+        tops = {}
+        results = SessionResult.objects.filter(
+            session__event__in=events,
+            session__type__in=[Session.Type.RACE, Session.Type.QUALIFYING],
+            position__lte=3,
+        ).select_related("session", "driver", "constructor")
+        for result in results.order_by("position"):
+            tops.setdefault((result.session.event_id, result.session.type), []).append(
+                {
+                    "driver": DriverSerializer(result.driver).data,
+                    "constructor": ConstructorSerializer(result.constructor).data,
+                }
+            )
+        rows = []
+        upcoming = False
+        for event in events:
+            sessions = {session.type: session for session in event.sessions.all()}
+            podium = tops.get((event.pk, Session.Type.RACE), [])
+            if event.is_cancelled:
+                status = "cancelled"
+            elif podium:
+                status = "finished"
+            else:
+                status = "upcoming" if upcoming else "next"
+                upcoming = True
+            race = sessions.get(Session.Type.RACE)
+            pole = tops.get((event.pk, Session.Type.QUALIFYING), [])
+            rows.append(
+                {
+                    **EventHeaderSerializer(event).data,
+                    "status": status,
+                    "sprint": Session.Type.SPRINT in sessions,
+                    "race_start": race.start_time if race else None,
+                    "podium": podium,
+                    "pole": pole[0] if pole else None,
+                }
+            )
+        return Response({"season": season, "events": rows})
+
     def drivers(self, request):
         season = self._season(request)
         drivers = Driver.objects.filter(

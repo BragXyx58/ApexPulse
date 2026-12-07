@@ -94,6 +94,22 @@ export type EventBrief = {
 
 export type EventHeader = EventBrief & { circuit: Circuit | null }
 
+export type Finisher = { driver: DriverBrief; constructor: ConstructorBrief }
+
+export type SeasonEventStatus = 'finished' | 'next' | 'upcoming' | 'cancelled'
+
+export type SeasonEvent = EventHeader & {
+  status: SeasonEventStatus
+  sprint: boolean
+  race_start: string | null
+  podium: Finisher[]
+  pole: Finisher | null
+}
+
+export type SeasonsResponse = { seasons: number[] }
+
+export type SeasonEventsResponse = { season: number; events: SeasonEvent[] }
+
 export type SessionBrief = {
   id: number
   type: string

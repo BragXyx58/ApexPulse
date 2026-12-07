@@ -59,9 +59,10 @@ def number(value):
 
 
 class F1ResultsSyncService:
-    def __init__(self, jolpica=None, openf1=None):
+    def __init__(self, jolpica=None, openf1=None, history=False):
         self.jolpica = jolpica or JolpicaClient()
         self.openf1 = openf1 or OpenF1Client()
+        self.history = history
         self.new_drivers = []
         self._openf1_sessions = {}
         self._openf1_drivers = {}
@@ -97,7 +98,8 @@ class F1ResultsSyncService:
 
         try:
             self._link_sessions(event)
-            self._update_photos_and_colors(event)
+            if not self.history:
+                self._update_photos_and_colors(event)
             for session_type in OPENF1_RESULTS:
                 session = sessions.get(session_type)
                 if session is not None:

@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import ChampionHero from '../components/f1/ChampionHero'
 import MembersOnly from '../components/f1/MembersOnly'
+import SeasonPicker from '../components/f1/SeasonPicker'
 import StandingBars from '../components/f1/StandingBars'
 import TeamMark from '../components/f1/TeamMark'
 import TitleFightCard from '../components/f1/TitleFightCard'
@@ -43,7 +44,12 @@ function Standings() {
   const teams = constructors.data.standings
 
   return (
-    <div className={cx(pageWidth, 'flex flex-col gap-5 pt-5 pb-16 lg:gap-7 lg:pt-10')}>
+    <div className={cx(pageWidth, 'flex flex-col gap-5 pt-5 pb-16 lg:gap-7 lg:pt-7')}>
+      <nav aria-label="Breadcrumbs" className="-mb-2 flex items-center gap-2 type-body-s text-muted lg:-mb-4">
+        <span>Standings</span>
+        <span>/</span>
+        <SeasonPicker season={data.season} to={(year) => `/standings?season=${year}`} className="text-fg" />
+      </nav>
       <div className="flex flex-col gap-1 lg:flex-row lg:items-end lg:justify-between">
         <h1 className="type-display-title text-fg lg:type-display-h1">{data.season} standings</h1>
         {data.event && (

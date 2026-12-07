@@ -1,13 +1,18 @@
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import AnalyticsTeaser from '../components/f1/AnalyticsTeaser'
 import FavouritesCard from '../components/f1/FavouritesCard'
 import MembersOnly from '../components/f1/MembersOnly'
 import RaceControlCard from '../components/f1/RaceControlCard'
 import ResultsTable from '../components/f1/ResultsTable'
+import SeasonEventCard from '../components/f1/SeasonEventCard'
+import SeasonPicker from '../components/f1/SeasonPicker'
 import SessionTabs from '../components/f1/SessionTabs'
 import { pageWidth } from '../components/layout/page'
 import { ButtonLink } from '../components/ui/Button'
+import Icon from '../components/ui/Icon'
+import SegmentedControl from '../components/ui/SegmentedControl'
 import { useApi } from '../hooks/useApi'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
@@ -18,8 +23,12 @@ import type {
   DriverStanding,
   EventHeader,
   Favorites,
+  Finisher,
   RaceControlResponse,
   ResultsResponse,
+  SeasonEvent,
+  SeasonEventsResponse,
+  SeasonsResponse,
   StandingsResponse,
 } from '../types/api'
 
@@ -37,18 +46,152 @@ function Message({ title, text }: { title: string; text: string }) {
   )
 }
 
-function Latest() {
-  const { data, error } = useApi<StandingsResponse<DriverStanding>>('/f1/standings/drivers/')
-  if (error) {
+type Stage = 'all' | 'finished' | 'ahead'
+
+const stages: { value: Stage; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'finished', label: 'Finished' },
+  { value: 'ahead', label: 'Ahead' },
+]
+
+const toggle = 'h-9 rounded-full border px-3 type-caption-semibold transition'
+
+function normalize(text: string) {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+function matches(event: SeasonEvent, query: string) {
+  const { circuit } = event
+  const text = [event.name, circuit?.name, circuit?.locality, circuit?.country].filter(Boolean).join(' ')
+  return normalize(text).includes(query)
+}
+
+function Season() {
+  const [params] = useSearchParams()
+  const asked = params.get('season')
+  const seasons = useApi<SeasonsResponse>(asked ? null : '/f1/seasons/')
+  const season = asked ?? (seasons.data?.seasons[0] ? String(seasons.data.seasons[0]) : null)
+
+  if (seasons.error) {
     return <Message title="Results" text="Results are not available right now. Try again in a moment." />
+  }
+  if (seasons.data && !season) {
+    return <Message title="No results yet" text="Results appear a few hours after each F1 race." />
+  }
+  if (!season) {
+    return <div className={cx(pageWidth, 'py-16 type-body text-muted')}>Loading results…</div>
+  }
+  return <SeasonEvents key={season} season={season} />
+}
+
+function SeasonEvents({ season }: { season: string }) {
+  const timeZone = useTimezone()
+  const { data, error } = useApi<SeasonEventsResponse>(`/f1/seasons/${season}/events/`)
+  const favorites = useApi<Favorites>('/me/favorites/')
+  const [query, setQuery] = useState('')
+  const [stage, setStage] = useState<Stage>('all')
+  const [sprints, setSprints] = useState(false)
+  const [mine, setMine] = useState(false)
+
+  const isFavourite = useMemo(() => {
+    const drivers = new Set(favorites.data?.drivers)
+    const teams = new Set(favorites.data?.constructors)
+    return (row: Finisher) => drivers.has(row.driver.id) || teams.has(row.constructor.id)
+  }, [favorites.data])
+
+  if (error) {
+    return error.code === 'not_found' ? (
+      <Message title="Season not found" text={`There is no F1 calendar for ${season} yet.`} />
+    ) : (
+      <Message title="Results" text="Results are not available right now. Try again in a moment." />
+    )
   }
   if (!data) {
     return <div className={cx(pageWidth, 'py-16 type-body text-muted')}>Loading results…</div>
   }
-  if (!data.event) {
-    return <Message title="No results yet" text="Results appear a few hours after each F1 race." />
-  }
-  return <Navigate to={`/results/${data.event.id}`} replace />
+
+  const search = normalize(query.trim())
+  const events = data.events.filter(
+    (event) =>
+      (stage === 'all' || (stage === 'finished') === (event.status === 'finished')) &&
+      (!sprints || event.sprint) &&
+      (!mine || event.podium.some(isFavourite)) &&
+      (!search || matches(event, search)),
+  )
+  const finished = data.events.filter((event) => event.status === 'finished').length
+  const rounds = data.events.filter((event) => event.status !== 'cancelled').length
+  const hasFavourites = Boolean(favorites.data?.drivers.length || favorites.data?.constructors.length)
+
+  return (
+    <div className={page}>
+      <nav aria-label="Breadcrumbs" className="flex items-center gap-2 type-body-s text-muted">
+        <span>Results</span>
+        <span>/</span>
+        <SeasonPicker season={data.season} to={(year) => `/results?season=${year}`} className="text-fg" />
+      </nav>
+
+      <div className="flex flex-col gap-1 lg:flex-row lg:items-end lg:justify-between">
+        <h1 className="type-display-title text-fg lg:type-display-h1">{data.season} season</h1>
+        <p className="type-body text-muted">
+          {finished === rounds ? `All ${rounds} rounds finished` : `${finished} of ${rounds} rounds finished`}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <label className="relative block lg:w-80">
+          <span className="sr-only">Search rounds</span>
+          <Icon
+            name="search"
+            size={18}
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Grand Prix, circuit or country"
+            className="h-11 w-full rounded-xl border border-line bg-surface pr-3.5 pl-10 type-body text-fg placeholder:text-[#8a909b] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedControl options={stages} value={stage} onChange={setStage} label="Rounds" />
+          <button
+            type="button"
+            aria-pressed={sprints}
+            onClick={() => setSprints((value) => !value)}
+            className={cx(toggle, sprints ? 'border-accent bg-tint text-fg' : 'border-line text-muted hover:text-fg')}
+          >
+            Sprint weekends
+          </button>
+          {hasFavourites && (
+            <button
+              type="button"
+              aria-pressed={mine}
+              onClick={() => setMine((value) => !value)}
+              className={cx(toggle, mine ? 'border-accent bg-tint text-fg' : 'border-line text-muted hover:text-fg')}
+            >
+              Favourites on podium
+            </button>
+          )}
+        </div>
+      </div>
+
+      {events.length ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4">
+          {events.map((event) => (
+            <SeasonEventCard key={event.id} event={event} timeZone={timeZone} isFavourite={isFavourite} />
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-[22px] border border-line bg-surface py-10 text-center type-body-s text-muted">
+          No rounds match these filters.
+        </p>
+      )}
+    </div>
+  )
 }
 
 function Neighbour({ event, side }: { event: EventHeader | null; side: 'previous' | 'next' }) {
@@ -71,7 +214,7 @@ export default function ResultsPage() {
     return <MembersOnly title="Results" />
   }
   if (!id) {
-    return <Latest />
+    return <Season />
   }
   return <EventResults id={id} />
 }
@@ -114,11 +257,11 @@ function EventResults({ id }: { id: string }) {
   return (
     <div className={page}>
       <nav aria-label="Breadcrumbs" className="flex items-center gap-2 type-body-s text-muted">
-        <Link to="/results" className="hover:text-fg">
+        <Link to={`/results?season=${event.season}`} className="hover:text-fg">
           Results
         </Link>
         <span>/</span>
-        <span>{event.season}</span>
+        <SeasonPicker season={event.season} to={(year) => `/results?season=${year}`} />
         <span>/</span>
         <span className="text-fg">Round {event.round}</span>
       </nav>
