@@ -53,6 +53,7 @@ class ScheduleSyncService:
                 run.http_status = http.last_status
             if http.rate_limited:
                 run.message = "\n".join(filter(None, [run.message, f"429 Too Many Requests: {http.rate_limited}"]))
+                http.rate_limited = 0
         run.finished_at = dj_timezone.now()
         run.save()
         return run

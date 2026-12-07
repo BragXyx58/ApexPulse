@@ -201,6 +201,13 @@ class ResultsSyncTests(TestCase):
         self.assertEqual(Constructor.objects.get(jolpica_id="mclaren").color, "#F47600")
         self.assertEqual(Constructor.objects.get(jolpica_id="ferrari").color, "#ED1131")
 
+    def test_rate_limit_counted_per_round(self):
+        self.jolpica.http = mock.Mock(last_status=200, rate_limited=1)
+        first = self.sync()
+        second = self.sync()
+        self.assertIn("429 Too Many Requests: 1", first.message)
+        self.assertNotIn("429", second.message)
+
     def test_past_season_keeps_current_colours(self):
         F1ResultsSyncService(jolpica=self.jolpica, openf1=self.openf1, history=True).sync_event(self.event)
         self.assertEqual(Constructor.objects.get(jolpica_id="mclaren").color, "")
