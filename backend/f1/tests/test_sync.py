@@ -193,6 +193,14 @@ class ResultsSyncTests(TestCase):
         race.refresh_from_db()
         self.assertEqual((race.start_time, race.openf1_session_key), (utc(2026, 11, 1, 20), 11404))
 
+    def test_race_a_day_off_is_still_linked(self):
+        race = self.session(Session.Type.RACE)
+        race.start_time = utc(2026, 10, 31, 20)
+        race.save()
+        self.sync()
+        race.refresh_from_db()
+        self.assertEqual((race.start_time, race.openf1_session_key), (utc(2026, 11, 1, 20), 11404))
+
     def test_photos_and_team_colours(self):
         self.sync()
         norris = Driver.objects.get(code="NOR")

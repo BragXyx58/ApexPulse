@@ -2,8 +2,9 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from f1.models import Lap
+from f1.services import F1ResultsSyncService
 from f1.telemetry import OPENF1_FIRST_SEASON, TelemetrySyncService
-from schedule.models import Session
+from schedule.models import Event, Session
 
 
 class Command(BaseCommand):
@@ -24,9 +25,14 @@ class Command(BaseCommand):
             event__is_cancelled=False,
             type__in=[Session.Type.RACE, Session.Type.SPRINT],
         ).exclude(pk__in=Lap.objects.values("session_id"))
-        unlinked = sessions.filter(openf1_session_key__isnull=True).count()
+
+        unlinked = Event.objects.filter(sessions__in=sessions.filter(openf1_session_key__isnull=True)).distinct()
         if unlinked:
-            self.stdout.write(f"Skipped {unlinked} sessions without an OpenF1 key, run import_f1_seasons first.")
+            results = F1ResultsSyncService(history=True)
+            for event in unlinked:
+                results.link_sessions(event)
+        for session in sessions.filter(openf1_session_key__isnull=True).select_related("event"):
+            self.stdout.write(f"{session.event.season} r{session.event.round} {session.type}: no OpenF1 session found")
 
         service = TelemetrySyncService()
         todo = sessions.filter(openf1_session_key__isnull=False).select_related("event").order_by("start_time")

@@ -97,7 +97,7 @@ class F1ResultsSyncService:
             return self._finish(run)
 
         try:
-            self._link_sessions(event)
+            self.link_sessions(event)
             if not self.history:
                 self._update_photos_and_colors(event)
             for session_type in OPENF1_RESULTS:
@@ -315,7 +315,7 @@ class F1ResultsSyncService:
             constructor.save()
         return constructor
 
-    def _link_sessions(self, event):
+    def link_sessions(self, event):
         if event.season not in self._openf1_sessions:
             self._openf1_sessions[event.season] = self.openf1.sessions(event.season)
         sessions = list(event.sessions.all())
@@ -328,7 +328,7 @@ class F1ResultsSyncService:
                 (
                     s
                     for s in sessions
-                    if s.type == session_type and s.start_time and abs(s.start_time - start) <= timedelta(hours=6)
+                    if s.type == session_type and s.start_time and abs(s.start_time - start) <= timedelta(hours=36)
                 ),
                 None,
             )

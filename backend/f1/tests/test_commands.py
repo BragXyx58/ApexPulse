@@ -46,3 +46,15 @@ class ImportTelemetryTests(TestCase):
         call_command("import_f1_telemetry", "2025", stdout=out)
         service.return_value.sync_session.assert_called_once_with(race)
         self.assertIn("2025 r19 RACE: OK", out.getvalue())
+
+    @mock.patch("f1.management.commands.import_f1_telemetry.F1ResultsSyncService")
+    @mock.patch("f1.management.commands.import_f1_telemetry.TelemetrySyncService")
+    def test_unlinked_race_is_linked_first(self, service, results):
+        event = mexico()
+        event.season = 2025
+        event.save()
+        out = StringIO()
+        call_command("import_f1_telemetry", "2025", stdout=out)
+        results.return_value.link_sessions.assert_called_once_with(event)
+        self.assertIn("2025 r19 RACE: no OpenF1 session found", out.getvalue())
+        service.return_value.sync_session.assert_not_called()
