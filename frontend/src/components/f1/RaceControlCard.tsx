@@ -11,8 +11,12 @@ const WARM_UP_MS = 15 * 60 * 1000
 export default function RaceControlCard({ messages, start, timeZone, wide = false }: Props) {
   const [all, setAll] = useState(false)
   const from = start ? Date.parse(start) - WARM_UP_MS : 0
-  const key = messages.filter(
+  const recent = messages.filter(
     (message) => isKeyMessage(message) && (!message.date || Date.parse(message.date) >= from),
+  )
+  const chequered = recent.some((message) => message.flag === 'CHEQUERED')
+  const key = recent.filter(
+    (message) => !chequered || message.category !== 'SessionStatus' || !message.message.includes('FINISHED'),
   )
   if (!messages.length) {
     return null
@@ -44,7 +48,7 @@ export default function RaceControlCard({ messages, start, timeZone, wide = fals
           </button>
         )}
       </div>
-      <ul className={cx(wide && 'grid gap-x-8 md:grid-cols-2', all && 'max-h-[560px] overflow-y-auto pr-1')}>
+      <ul className={cx(wide && 'grid gap-x-8 md:grid-cols-2', all && 'scroll-area max-h-[560px] pr-2')}>
         {shown.map((message, index) => (
           <li
             key={`${message.date}-${index}`}

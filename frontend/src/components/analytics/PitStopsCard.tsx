@@ -1,12 +1,9 @@
-import { useState } from 'react'
 import { cx } from '../../lib/cx'
 import type { StrategyData } from '../../types/api'
 
 type Props = { strategy: StrategyData }
 
 type Entry = { key: string; lap: number; code: string; seconds: number | null; note: string; counted: boolean }
-
-const SHOWN = 8
 
 function duration(seconds: number | null) {
   if (seconds === null) {
@@ -20,7 +17,6 @@ function duration(seconds: number | null) {
 }
 
 export default function PitStopsCard({ strategy }: Props) {
-  const [all, setAll] = useState(false)
   const stops: Entry[] = strategy.drivers
     .flatMap((row) =>
       row.pit_stops.map((stop) => ({
@@ -45,54 +41,47 @@ export default function PitStopsCard({ strategy }: Props) {
       })),
     )
     .sort((a, b) => a.lap - b.lap)
-  const shown = all ? [...stops, ...halted] : stops.slice(0, SHOWN)
-  const more = stops.length + halted.length - shown.length
+  const shown = [...stops, ...halted]
 
   return (
     <section className="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-3.5 lg:rounded-[22px] lg:p-6">
       <div className="flex items-center justify-between">
         <h2 className="type-heading-m text-fg lg:type-heading-l">Pit stops</h2>
-        {(more > 0 || all) && (
-          <button
-            type="button"
-            onClick={() => setAll(!all)}
-            className="type-caption-semibold text-accent-text transition hover:opacity-80"
-          >
-            {all ? 'Fastest only' : `Show all ${stops.length + halted.length}`}
-          </button>
-        )}
+        {shown.length > 0 && <span className="type-caption text-muted">Fastest first</span>}
       </div>
       {shown.length ? (
-        <table className="w-full border-separate border-spacing-0">
-          <thead>
-            <tr className="text-left type-caption-s text-muted">
-              <th className="w-14 pb-2 font-normal">Lap</th>
-              <th className="pb-2 font-normal">Driver</th>
-              <th className="pb-2 text-right font-normal">Pit lane</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((entry) => (
-              <tr key={entry.key} className={cx(!entry.counted && 'text-muted')}>
-                <td className="border-t border-line py-2.5 type-mono-s text-muted">{entry.lap}</td>
-                <td className="border-t border-line py-2.5">
-                  <span className={cx('type-body-s-semibold', entry.counted ? 'text-fg' : 'text-muted')}>
-                    {entry.code}
-                  </span>
-                  {entry.note && <span className="ml-1.5 type-caption-s text-muted">{entry.note}</span>}
-                </td>
-                <td
-                  className={cx(
-                    'border-t border-line py-2.5 text-right type-mono-s',
-                    entry.counted ? 'text-fg' : 'text-muted line-through',
-                  )}
-                >
-                  {duration(entry.seconds)}
-                </td>
+        <div className="scroll-area max-h-[352px] pr-2">
+          <table className="w-full border-separate border-spacing-0">
+            <thead className="sticky top-0 bg-surface">
+              <tr className="text-left type-caption-s text-muted">
+                <th className="w-14 pb-2 font-normal">Lap</th>
+                <th className="pb-2 font-normal">Driver</th>
+                <th className="pb-2 text-right font-normal">Pit lane</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {shown.map((entry) => (
+                <tr key={entry.key} className={cx(!entry.counted && 'text-muted')}>
+                  <td className="border-t border-line py-2.5 type-mono-s text-muted">{entry.lap}</td>
+                  <td className="border-t border-line py-2.5">
+                    <span className={cx('type-body-s-semibold', entry.counted ? 'text-fg' : 'text-muted')}>
+                      {entry.code}
+                    </span>
+                    {entry.note && <span className="ml-1.5 type-caption-s text-muted">{entry.note}</span>}
+                  </td>
+                  <td
+                    className={cx(
+                      'border-t border-line py-2.5 text-right type-mono-s',
+                      entry.counted ? 'text-fg' : 'text-muted line-through',
+                    )}
+                  >
+                    {duration(entry.seconds)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="type-body-s text-muted">No pit stops in this race.</p>
       )}

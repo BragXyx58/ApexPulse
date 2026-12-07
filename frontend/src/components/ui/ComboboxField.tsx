@@ -156,7 +156,7 @@ export default function ComboboxField({ label, options, value, onChange, error, 
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-[0_12px_32px_rgba(17,19,23,0.14)]"
+          className="absolute inset-x-0 top-full z-30 mt-1.5 scroll-area max-h-64 rounded-xl border border-line bg-surface p-1 shadow-[0_12px_32px_rgba(17,19,23,0.14)]"
         >
           {visible.map((option, index) => (
             <li

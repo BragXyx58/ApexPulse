@@ -25,7 +25,9 @@ export default function AccountCard() {
         <Avatar email={user.email} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate type-body-semibold text-fg">{user.email}</span>
-          <span className="type-caption text-muted">Free · since {joinedFormat.format(new Date(user.date_joined))}</span>
+          <span className="type-caption text-muted">
+            {user.is_premium ? 'Premium' : 'Free'} · since {joinedFormat.format(new Date(user.date_joined))}
+          </span>
         </div>
         <Button variant="secondary" onClick={leave}>
           Sign out

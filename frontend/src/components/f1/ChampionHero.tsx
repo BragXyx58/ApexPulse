@@ -43,7 +43,7 @@ export default function ChampionHero({ champion, team, rivalColor }: Props) {
           </p>
         </div>
         {rival && rivalName && (
-          <div className="flex w-full flex-col gap-3 rounded-[20px] border border-white/14 bg-white/8 p-5 backdrop-blur-[16px] lg:w-[465px]">
+          <div className="flex w-full flex-col gap-3 rounded-[20px] border border-white/10 bg-[#15171d]/90 p-5 backdrop-blur-[16px] lg:w-[465px]">
             <h3 className="type-body-bold">{champion.rounds_left ? 'Why nobody can catch him' : 'Final gap'}</h3>
             {[
               {

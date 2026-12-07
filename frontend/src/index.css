@@ -314,6 +314,34 @@
   line-height: 1.45;
 }
 
+@utility scroll-area {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--color-line);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-muted);
+  }
+}
+
 @layer base {
   html {
     background-color: var(--bg-page);
