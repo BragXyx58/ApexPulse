@@ -1,13 +1,16 @@
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import FavoriteSeries
+from billing.models import Plan, Subscription
 from f1.models import Constructor, Driver
 from schedule.models import Series
 
@@ -277,6 +280,16 @@ class FavoritesTests(ApiTestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.data["code"], "favorite_series_limit")
         self.assertFalse(self.user.favorite_series.exists())
+
+    def test_premium_has_no_limit(self):
+        Subscription.objects.create(
+            user=self.user,
+            plan=Plan.objects.get(code="premium_monthly"),
+            next_charge_at=timezone.now() + timedelta(days=20),
+        )
+        response = self.put(["f1", "wec", "dtm", "imsa", "motogp"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["series"]), 5)
 
     def test_unknown_code(self):
         response = self.put(["f1", "nascar"])

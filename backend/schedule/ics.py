@@ -84,7 +84,7 @@ class IcsFeedService:
         return "\r\n".join(fold(line) for line in lines) + "\r\n"
 
     def _sessions_for(self, user):
-        favorites = user.favorite_series.order_by("created_at", "id")[: FavoritesService.FREE_SERIES_LIMIT]
+        favorites = FavoritesService().followed_series(user)
         series_ids = [favorite.series_id for favorite in favorites]
         now = timezone.now()
         return (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, apiError } from '../../api/client'
+import { useAuth } from '../../auth/useAuth'
 import { useSeries } from '../../hooks/useSeries'
 import { formError } from '../../lib/errors'
 import { FREE_SERIES_LIMIT } from '../../lib/series'
@@ -11,6 +12,7 @@ import SeriesPicker from '../ui/SeriesPicker'
 type Favorites = { series: string[] }
 
 export default function FavoritesCard() {
+  const { user } = useAuth()
   const { series } = useSeries()
   const [saved, setSaved] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string[]>([])
@@ -59,7 +61,7 @@ export default function FavoritesCard() {
         value={picked}
         onChange={setPicked}
         label="Following"
-        limit={FREE_SERIES_LIMIT}
+        limit={user?.is_premium ? undefined : FREE_SERIES_LIMIT}
         error={formError(error) ?? error?.fields?.series?.[0]}
       />
       <div className="flex items-center gap-3">

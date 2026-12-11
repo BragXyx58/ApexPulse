@@ -104,6 +104,7 @@ export type SeasonEvent = EventHeader & {
   race_start: string | null
   podium: Finisher[]
   pole: Finisher | null
+  telemetry: boolean
 }
 
 export type SeasonsResponse = { seasons: number[] }

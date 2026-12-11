@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from accounts.models import User
+from accounts.services import FavoritesService
 from f1.models import Constructor, Driver
 from f1.serializers import ConstructorSerializer, DriverSerializer
 
@@ -55,8 +56,10 @@ class CalendarViewSet(viewsets.ViewSet):
         codes = params.get("series")
         if codes:
             events = events.filter(series__code__in=codes)
-        elif request.user.is_authenticated and request.user.favorite_series.exists():
-            events = events.filter(series_id__in=request.user.favorite_series.values("series_id"))
+        elif request.user.is_authenticated:
+            followed = FavoritesService().followed_series(request.user)
+            if followed:
+                events = events.filter(series_id__in=[favorite.series_id for favorite in followed])
         return Response(EventSerializer(events, many=True).data)
 
     def retrieve(self, request, event_id):

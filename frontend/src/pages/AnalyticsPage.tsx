@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import AnalyticsLocked from '../components/analytics/AnalyticsLocked'
 import AnalyticsState from '../components/analytics/AnalyticsState'
@@ -12,6 +12,8 @@ import TelemetryCard from '../components/analytics/TelemetryCard'
 import WeatherCard from '../components/analytics/WeatherCard'
 import MembersOnly from '../components/f1/MembersOnly'
 import RaceControlCard from '../components/f1/RaceControlCard'
+import RoundLink from '../components/f1/RoundLink'
+import SeasonPicker from '../components/f1/SeasonPicker'
 import SessionTabs from '../components/f1/SessionTabs'
 import { pageWidth } from '../components/layout/page'
 import { ButtonLink } from '../components/ui/Button'
@@ -103,29 +105,45 @@ function EventAnalytics({ id }: { id: string }) {
   const races = results.data.sessions.filter((item) => isRace(item.type))
   const redFlagEntries = strategy.data?.drivers.reduce((sum, row) => sum + row.red_flag_stops.length, 0) ?? 0
   const notReady = overview.error?.code === 'not_found' || strategy.error?.code === 'not_found'
+  const sprint = session.type === 'SPRINT'
 
   return (
     <div className={page}>
+      <nav aria-label="Breadcrumbs" className="flex items-center gap-2 type-body-s text-muted">
+        <Link to={`/results?season=${event.season}`} className="hover:text-fg">
+          Results
+        </Link>
+        <span>/</span>
+        <SeasonPicker season={event.season} to={(year) => `/results?season=${year}`} />
+        <span>/</span>
+        <Link to={sprint ? `/results/${id}?session=SPRINT` : `/results/${id}`} className="hover:text-fg">
+          Round {event.round}
+        </Link>
+        <span>/</span>
+        <span className="text-fg">{sprint ? 'Sprint analytics' : 'Analytics'}</span>
+      </nav>
+
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-1">
-          <span className="type-body-s text-muted">
-            Race analytics, round {event.round}
-            {session.type === 'SPRINT' ? ', sprint' : ''}
-          </span>
           <h1 className="type-display-title text-fg lg:type-display-2xl">{event.name}</h1>
           <p className="type-body text-muted">
             {laps ? `${laps} laps, ` : ''}
             {formatLongDate(event.end_date)}
           </p>
         </div>
-        {races.length > 1 && (
-          <SessionTabs
-            sessions={races}
-            active={session.id}
-            to={(item) => (item.type === 'RACE' ? `/analytics/${id}` : `/analytics/${id}?session=${item.type}`)}
-          />
-        )}
+        <div className="flex gap-2">
+          <RoundLink event={results.data.previous} side="previous" to={(item) => `/analytics/${item.id}`} />
+          <RoundLink event={results.data.next} side="next" to={(item) => `/analytics/${item.id}`} />
+        </div>
       </div>
+
+      {races.length > 1 && (
+        <SessionTabs
+          sessions={races}
+          active={session.id}
+          to={(item) => (item.type === 'RACE' ? `/analytics/${id}` : `/analytics/${id}?session=${item.type}`)}
+        />
+      )}
 
       {missing ? (
         <section className="flex flex-col items-start gap-3 rounded-[22px] border border-line bg-surface p-6 lg:p-8">

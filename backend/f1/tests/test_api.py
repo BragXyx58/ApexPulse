@@ -148,6 +148,7 @@ class SeasonTests(F1ApiTestCase):
         mexico = events[0]
         self.assertEqual([row["driver"]["code"] for row in mexico["podium"]], ["VER", "HAM", "ANT"])
         self.assertEqual((mexico["pole"]["driver"]["code"], mexico["sprint"]), ("HAM", False))
+        self.assertEqual([event["telemetry"] for event in events], [True, False, False])
 
     def test_cancelled_round(self):
         self.future_races(1)

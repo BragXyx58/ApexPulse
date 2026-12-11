@@ -8,6 +8,7 @@ from django.utils import timezone as dj_timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import FavoriteSeries
+from billing.models import Plan, Subscription
 from f1.models import Constructor, Driver
 from schedule.models import Circuit, Event, Series, Session
 from schedule.views import IcsFeedThrottle
@@ -220,6 +221,16 @@ class IcsFeedTests(ApiTestCase):
     def test_only_first_three_favorites(self):
         body = self.feed().content.decode()
         self.assertNotIn("Should not be there", body)
+        self.assertNotIn("Not a favorite", body)
+
+    def test_premium_gets_every_favorite(self):
+        Subscription.objects.create(
+            user=self.user,
+            plan=Plan.objects.get(code="premium_monthly"),
+            next_charge_at=dj_timezone.now() + timedelta(days=20),
+        )
+        body = self.feed().content.decode()
+        self.assertIn("Should not be there", body)
         self.assertNotIn("Not a favorite", body)
 
     def test_tba_sessions_are_left_out(self):

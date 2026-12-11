@@ -6,6 +6,7 @@ import FavouritesCard from '../components/f1/FavouritesCard'
 import MembersOnly from '../components/f1/MembersOnly'
 import RaceControlCard from '../components/f1/RaceControlCard'
 import ResultsTable from '../components/f1/ResultsTable'
+import RoundLink from '../components/f1/RoundLink'
 import SeasonEventCard from '../components/f1/SeasonEventCard'
 import SeasonPicker from '../components/f1/SeasonPicker'
 import SessionTabs from '../components/f1/SessionTabs'
@@ -17,11 +18,10 @@ import { useApi } from '../hooks/useApi'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
 import { formatLongDate } from '../lib/datetime'
-import { isRace, placeName } from '../lib/f1'
+import { isRace } from '../lib/f1'
 import type {
   ConstructorStanding,
   DriverStanding,
-  EventHeader,
   Favorites,
   Finisher,
   RaceControlResponse,
@@ -88,6 +88,7 @@ function Season() {
 }
 
 function SeasonEvents({ season }: { season: string }) {
+  const { user } = useAuth()
   const timeZone = useTimezone()
   const { data, error } = useApi<SeasonEventsResponse>(`/f1/seasons/${season}/events/`)
   const favorites = useApi<Favorites>('/me/favorites/')
@@ -182,7 +183,13 @@ function SeasonEvents({ season }: { season: string }) {
       {events.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4">
           {events.map((event) => (
-            <SeasonEventCard key={event.id} event={event} timeZone={timeZone} isFavourite={isFavourite} />
+            <SeasonEventCard
+              key={event.id}
+              event={event}
+              timeZone={timeZone}
+              isFavourite={isFavourite}
+              analytics={Boolean(user?.is_premium && event.telemetry)}
+            />
           ))}
         </div>
       ) : (
@@ -191,18 +198,6 @@ function SeasonEvents({ season }: { season: string }) {
         </p>
       )}
     </div>
-  )
-}
-
-function Neighbour({ event, side }: { event: EventHeader | null; side: 'previous' | 'next' }) {
-  if (!event) {
-    return null
-  }
-  const label = event.circuit?.country ?? placeName(event.name)
-  return (
-    <ButtonLink to={`/results/${event.id}`} variant="secondary" size="l" className="bg-surface">
-      {side === 'previous' ? `‹ ${label}` : `${label} ›`}
-    </ButtonLink>
   )
 }
 
@@ -275,8 +270,8 @@ function EventResults({ id }: { id: string }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Neighbour event={data.previous} side="previous" />
-          <Neighbour event={data.next} side="next" />
+          <RoundLink event={data.previous} side="previous" to={(item) => `/results/${item.id}`} />
+          <RoundLink event={data.next} side="next" to={(item) => `/results/${item.id}`} />
         </div>
       </div>
 

@@ -19,20 +19,29 @@ def blacklist_all_tokens(user):
 class FavoritesService:
     FREE_SERIES_LIMIT = 3
 
-    def add_series(self, user, series):
+    def series_limit(self, user):
+        return None if user.is_premium() else self.FREE_SERIES_LIMIT
+
+    def followed_series(self, user):
+        return list(user.favorite_series.order_by("created_at", "id")[: self.series_limit(user)])
+
+    def add_series(self, user, series, limit=None):
         if user.favorite_series.filter(series=series).exists():
             return
-        if user.favorite_series.count() >= self.FREE_SERIES_LIMIT:
+        if limit is None:
+            limit = self.series_limit(user)
+        if limit is not None and user.favorite_series.count() >= limit:
             raise FavoriteSeriesLimit()
         FavoriteSeries.objects.create(user=user, series=series)
 
     @transaction.atomic
     def set_series(self, user, series_list):
-        if len(series_list) > self.FREE_SERIES_LIMIT:
+        limit = self.series_limit(user)
+        if limit is not None and len(series_list) > limit:
             raise FavoriteSeriesLimit()
         user.favorite_series.exclude(series__in=series_list).delete()
         for series in series_list:
-            self.add_series(user, series)
+            self.add_series(user, series, limit)
 
     def add_driver(self, user, driver):
         FavoriteDriver.objects.get_or_create(user=user, driver=driver)

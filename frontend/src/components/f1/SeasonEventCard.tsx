@@ -8,6 +8,7 @@ type Props = {
   event: SeasonEvent
   timeZone: string
   isFavourite: (row: Finisher) => boolean
+  analytics: boolean
 }
 
 const labels = { next: 'Next', upcoming: 'Ahead', cancelled: 'Cancelled', finished: '' }
@@ -33,7 +34,7 @@ function Podium({ rows, isFavourite }: { rows: Finisher[]; isFavourite: Props['i
   )
 }
 
-export default function SeasonEventCard({ event, timeZone, isFavourite }: Props) {
+export default function SeasonEventCard({ event, timeZone, isFavourite, analytics }: Props) {
   const finished = event.status === 'finished'
   const cancelled = event.status === 'cancelled'
   const place = [event.circuit?.name, event.circuit?.country].filter(Boolean).join(' · ')
@@ -46,10 +47,9 @@ export default function SeasonEventCard({ event, timeZone, isFavourite }: Props)
       : 'Race time to be confirmed.'
 
   return (
-    <Link
-      to={finished ? `/results/${event.id}` : `/events/${event.id}`}
+    <article
       className={cx(
-        'group relative flex flex-col gap-3 overflow-hidden rounded-[18px] border border-line bg-surface p-4 transition hover:border-muted',
+        'group relative flex flex-col gap-3 overflow-hidden rounded-[18px] border border-line bg-surface p-4 transition focus-within:border-muted hover:border-muted',
         event.status === 'next' && 'border-accent',
         cancelled && 'opacity-60',
       )}
@@ -72,24 +72,41 @@ export default function SeasonEventCard({ event, timeZone, isFavourite }: Props)
       </div>
       <div className="flex flex-col">
         <h2 className={cx('type-heading-s text-fg group-hover:underline', cancelled && 'line-through')}>
-          {event.name}
+          <Link
+            to={finished ? `/results/${event.id}` : `/events/${event.id}`}
+            className="after:absolute after:inset-0 focus:outline-none"
+          >
+            {event.name}
+          </Link>
         </h2>
         <p className="truncate type-caption text-muted">{place}</p>
       </div>
       {finished ? (
         <div className="mt-auto flex flex-col gap-2">
           <Podium rows={event.podium} isFavourite={isFavourite} />
-          {event.pole && (
-            <p className="flex items-center gap-1.5 px-1 type-caption-s text-muted">
-              Pole
-              <TeamMark color={event.pole.constructor.color} className="h-3" />
-              <span className="type-caption-s-bold text-fg">{event.pole.driver.last_name}</span>
-            </p>
+          {(event.pole || analytics) && (
+            <div className="flex items-center gap-1.5 px-1 type-caption-s text-muted">
+              {event.pole && (
+                <>
+                  Pole
+                  <TeamMark color={event.pole.constructor.color} className="h-3" />
+                  <span className="type-caption-s-bold text-fg">{event.pole.driver.last_name}</span>
+                </>
+              )}
+              {analytics && (
+                <Link
+                  to={`/analytics/${event.id}`}
+                  className="relative z-10 ml-auto type-caption-semibold text-accent-text transition hover:opacity-80"
+                >
+                  Analytics ›
+                </Link>
+              )}
+            </div>
           )}
         </div>
       ) : (
         <p className="mt-auto px-1 type-caption text-muted">{note}</p>
       )}
-    </Link>
+    </article>
   )
 }

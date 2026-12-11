@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from analytics.models import AnalyticsResult
 from schedule.models import Event, Session
 
-from .models import Constructor, ConstructorStanding, Driver, DriverStanding, SessionInterruption, SessionResult
+from .models import Constructor, ConstructorStanding, Driver, DriverStanding, Lap, SessionInterruption, SessionResult
 from .serializers import (
     ConstructorDetailSerializer,
     ConstructorSerializer,
@@ -188,6 +188,12 @@ class F1DataView(viewsets.ViewSet):
                     "constructor": ConstructorSerializer(result.constructor).data,
                 }
             )
+        with_laps = set(
+            Lap.objects.filter(session__event__in=events, session__type=Session.Type.RACE)
+            .order_by()
+            .values_list("session__event_id", flat=True)
+            .distinct()
+        )
         rows = []
         upcoming = False
         for event in events:
@@ -210,6 +216,7 @@ class F1DataView(viewsets.ViewSet):
                     "race_start": race.start_time if race else None,
                     "podium": podium,
                     "pole": pole[0] if pole else None,
+                    "telemetry": event.pk in with_laps,
                 }
             )
         return Response({"season": season, "events": rows})
