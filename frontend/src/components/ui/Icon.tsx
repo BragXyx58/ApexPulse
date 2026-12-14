@@ -31,6 +31,9 @@ const paths = {
   check: [
     'M5 12L10 17L19 7',
   ],
+  close: [
+    'M6 6L18 18M18 6L6 18',
+  ],
   download: [
     'M12 3V15M17 10L12 15L7 10M5 21H19',
   ],

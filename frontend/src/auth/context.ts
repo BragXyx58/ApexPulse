@@ -17,6 +17,7 @@ export type AuthState = {
   signUp: (data: SignUpData) => Promise<void>
   signOut: () => Promise<void>
   setUser: (user: User) => void
+  refreshUser: () => Promise<User | null>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

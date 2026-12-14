@@ -42,6 +42,15 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user)
   }, [])
 
+  const refreshUser = useCallback(async () => {
+    if (!getTokens()) {
+      return null
+    }
+    const { data } = await api.get<User>('/me/')
+    setUser(data)
+    return data
+  }, [])
+
   const signOut = useCallback(async () => {
     const tokens = getTokens()
     if (tokens) {
@@ -51,8 +60,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, ready, signIn, signUp, signOut, setUser }),
-    [user, ready, signIn, signUp, signOut],
+    () => ({ user, ready, signIn, signUp, signOut, setUser, refreshUser }),
+    [user, ready, signIn, signUp, signOut, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

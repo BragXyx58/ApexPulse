@@ -3,12 +3,14 @@ import GuestOnly from './auth/GuestOnly'
 import RequireAuth from './auth/RequireAuth'
 import AppLayout from './components/layout/AppLayout'
 import AnalyticsPage from './pages/AnalyticsPage'
+import BillingReturnPage from './pages/BillingReturnPage'
 import CalendarPage from './pages/CalendarPage'
 import DriverPage from './pages/DriverPage'
 import EventPage from './pages/EventPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
+import PricingPage from './pages/PricingPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ResultsPage from './pages/ResultsPage'
 import SearchPage from './pages/SearchPage'
@@ -51,6 +53,15 @@ export const router = createBrowserRouter([
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'analytics/:id', element: <AnalyticsPage /> },
       { path: 'search', element: <SearchPage /> },
+      { path: 'pricing', element: <PricingPage /> },
+      {
+        path: 'billing/return',
+        element: (
+          <RequireAuth>
+            <BillingReturnPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: 'settings',
         element: (

@@ -14,6 +14,10 @@ export function formatTime(iso: string, timeZone: string) {
   return format(timeZone, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
 }
 
+export function formatDate(iso: string, timeZone: string) {
+  return format(timeZone, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso))
+}
+
 export function formatWeekday(iso: string, timeZone: string) {
   return format(timeZone, { weekday: 'short' }).format(new Date(iso))
 }

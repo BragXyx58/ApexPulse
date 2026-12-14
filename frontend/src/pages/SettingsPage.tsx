@@ -5,6 +5,8 @@ import CalendarFeedCard from '../components/settings/CalendarFeedCard'
 import DeleteAccountCard from '../components/settings/DeleteAccountCard'
 import FavoritesCard from '../components/settings/FavoritesCard'
 import PasswordCard from '../components/settings/PasswordCard'
+import PremiumCard from '../components/settings/PremiumCard'
+import SubscriptionCard from '../components/settings/SubscriptionCard'
 import ThemeCard from '../components/settings/ThemeCard'
 import TimezoneCard from '../components/settings/TimezoneCard'
 import { cx } from '../lib/cx'
@@ -27,6 +29,7 @@ export default function SettingsPage() {
           <ThemeCard />
         </div>
         <div className="flex flex-col gap-5">
+          {user.is_premium ? <SubscriptionCard /> : <PremiumCard />}
           <CalendarFeedCard />
           <PasswordCard />
           <DeleteAccountCard />

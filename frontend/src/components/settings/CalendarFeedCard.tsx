@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, apiError } from '../../api/client'
+import { useAuth } from '../../auth/useAuth'
 import { formError } from '../../lib/errors'
 import type { ApiError } from '../../types/api'
 import Button from '../ui/Button'
@@ -8,6 +9,7 @@ import Card from '../ui/Card'
 type Link = { url: string }
 
 export default function CalendarFeedCard() {
+  const { user } = useAuth()
   const [url, setUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -55,7 +57,9 @@ export default function CalendarFeedCard() {
   return (
     <Card
       title="Calendar feed"
-      description="Subscribe to this link in Google Calendar, Apple Calendar or Outlook. It has the sessions of your first 3 favourite series with a reminder 15 minutes before each one."
+      description={`Subscribe to this link in Google Calendar, Apple Calendar or Outlook. It has the sessions of ${
+        user?.is_premium ? 'all your favourite series' : 'your first 3 favourite series'
+      } with a reminder 15 minutes before each one.`}
     >
       <div className="flex flex-col gap-3 sm:flex-row">
         <input

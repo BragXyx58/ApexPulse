@@ -298,3 +298,43 @@ export type OverviewData = {
     rain: boolean
   }
 }
+
+export type Plan = {
+  code: string
+  name: string
+  price_cents: number
+  currency: string
+  interval: 'month'
+}
+
+export type Checkout = {
+  order_id: string
+  checkout: { url: string; data: string; signature: string }
+}
+
+export type SubscriptionStatus = 'ACTIVE' | 'PAST_DUE' | 'CANCELLED' | 'EXPIRED'
+
+export type Subscription = {
+  plan: Plan
+  status: SubscriptionStatus
+  started_at: string
+  next_charge_at: string | null
+  cancelled_at: string | null
+  is_active: boolean
+}
+
+export type SubscriptionInfo = {
+  is_premium: boolean
+  subscription: Subscription | null
+}
+
+export type Payment = {
+  id: number
+  order_id: string
+  plan: string
+  amount_cents: number
+  currency: string
+  status: 'PROCESSING' | 'SUCCESS' | 'FAILURE'
+  created_at: string
+  paid_at: string | null
+}
