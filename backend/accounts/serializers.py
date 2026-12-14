@@ -7,10 +7,12 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 
+from config.exceptions import PremiumRequired
 from f1.models import Constructor, Driver
+from f1.serializers import ConstructorSerializer
 from schedule.models import Series
 
-from .models import User
+from .models import DashboardBlock, User
 
 TIMEZONES = zoneinfo.available_timezones()
 
@@ -76,14 +78,32 @@ class RegisterSerializer(serializers.Serializer):
 class MeSerializer(serializers.ModelSerializer):
     timezone = serializers.CharField(validators=[validate_timezone])
     is_premium = serializers.SerializerMethodField()
+    theme = serializers.SlugRelatedField(
+        source="theme_constructor",
+        slug_field="jolpica_id",
+        queryset=Constructor.objects.all(),
+        allow_null=True,
+        required=False,
+    )
 
     class Meta:
         model = User
-        fields = ["id", "email", "timezone", "consent_at", "date_joined", "is_premium"]
+        fields = ["id", "email", "timezone", "consent_at", "date_joined", "is_premium", "theme"]
         read_only_fields = ["id", "email", "consent_at", "date_joined"]
 
     def get_is_premium(self, user):
         return user.is_premium()
+
+    def validate_theme(self, value):
+        if value is not None and not self.instance.is_premium():
+            raise PremiumRequired()
+        return value
+
+    def to_representation(self, user):
+        data = super().to_representation(user)
+        team = user.theme_constructor if data["is_premium"] else None
+        data["theme"] = ConstructorSerializer(team).data if team else None
+        return data
 
 
 class PasswordChangeSerializer(serializers.Serializer):
@@ -153,3 +173,18 @@ class FavoriteDriverSerializer(serializers.Serializer):
 
 class FavoriteConstructorSerializer(serializers.Serializer):
     constructor = serializers.SlugRelatedField(slug_field="jolpica_id", queryset=Constructor.objects.all())
+
+
+class DashboardBlockSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=DashboardBlock.Kind.choices)
+    is_visible = serializers.BooleanField(default=True)
+
+
+class DashboardLayoutSerializer(serializers.Serializer):
+    blocks = DashboardBlockSerializer(many=True)
+
+    def validate_blocks(self, blocks):
+        kinds = [block["kind"] for block in blocks]
+        if sorted(kinds) != sorted(DashboardBlock.Kind.values):
+            raise serializers.ValidationError("List every block once.")
+        return blocks

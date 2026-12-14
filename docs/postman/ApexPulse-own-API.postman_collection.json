@@ -789,6 +789,147 @@
       ]
     },
     {
+      "name": "Dashboard on Free",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/me/dashboard/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "dashboard",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 for Free\", () => pm.response.to.have.status(403));",
+              "pm.test(\"premium_required\", () => pm.expect(pm.response.json().code).to.eql(\"premium_required\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Theme on Free",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"theme\": \"{{team_id}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 for Free\", () => pm.response.to.have.status(403));",
+              "pm.test(\"premium_required\", () => pm.expect(pm.response.json().code).to.eql(\"premium_required\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rivalry on Free",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/rivalry/?a={{driver_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "rivalry",
+            ""
+          ],
+          "query": [
+            {
+              "key": "a",
+              "value": "{{driver_id}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 for Free\", () => pm.response.to.have.status(403));",
+              "pm.test(\"premium_required\", () => pm.expect(pm.response.json().code).to.eql(\"premium_required\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Driver stats on Free",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/f1/drivers/{{driver_id}}/stats/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "f1",
+            "drivers",
+            "{{driver_id}}",
+            "stats",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 for Free\", () => pm.response.to.have.status(403));",
+              "pm.test(\"premium_required\", () => pm.expect(pm.response.json().code).to.eql(\"premium_required\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Add favourite driver",
       "request": {
         "method": "POST",

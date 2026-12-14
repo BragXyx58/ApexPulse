@@ -8,8 +8,11 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .dashboard import DashboardService
 from .models import User
+from .permissions import IsPremium
 from .serializers import (
+    DashboardLayoutSerializer,
     DeleteAccountSerializer,
     FavoriteConstructorSerializer,
     FavoriteDriverSerializer,
@@ -162,3 +165,19 @@ class FavoritesView(viewsets.ViewSet):
             "drivers": list(user.favorite_drivers.values_list("driver__jolpica_id", flat=True)),
             "constructors": list(user.favorite_constructors.values_list("constructor__jolpica_id", flat=True)),
         }
+
+
+class DashboardView(viewsets.ViewSet):
+    permission_classes = [IsAuthenticated, IsPremium]
+
+    def get(self, request):
+        return Response({"blocks": DashboardService().blocks(request.user)})
+
+    def update_blocks(self, request):
+        serializer = DashboardLayoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        service = DashboardService()
+        service.save_order(
+            request.user, [(block["kind"], block["is_visible"]) for block in serializer.validated_data["blocks"]]
+        )
+        return Response({"blocks": service.blocks(request.user)})

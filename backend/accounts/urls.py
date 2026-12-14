@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from .views import AccountView, AuthView, FavoritesView
+from .views import AccountView, AuthView, DashboardView, FavoritesView
 
 urlpatterns = [
     path("auth/register/", AuthView.as_view({"post": "register"}), name="register"),
@@ -19,6 +19,7 @@ urlpatterns = [
         AccountView.as_view({"get": "retrieve", "patch": "update_profile", "delete": "delete_account"}),
         name="me",
     ),
+    path("me/dashboard/", DashboardView.as_view({"get": "get", "put": "update_blocks"}), name="dashboard"),
     path("me/favorites/", FavoritesView.as_view({"get": "list"}), name="favorites"),
     path("me/favorites/series/", FavoritesView.as_view({"put": "set_series"}), name="favorite_series"),
     re_path(

@@ -93,6 +93,8 @@ class UserAdminTests(TestCase):
                 "favorite_drivers-INITIAL_FORMS": 0,
                 "favorite_constructors-TOTAL_FORMS": 0,
                 "favorite_constructors-INITIAL_FORMS": 0,
+                "dashboard_blocks-TOTAL_FORMS": 0,
+                "dashboard_blocks-INITIAL_FORMS": 0,
             },
         )
         self.assertEqual(response.status_code, 302)

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from .forms import UserChangeForm, UserCreationForm
-from .models import FavoriteConstructor, FavoriteDriver, FavoriteSeries, User
+from .models import DashboardBlock, FavoriteConstructor, FavoriteDriver, FavoriteSeries, User
 
 
 class FavoriteSeriesInline(admin.TabularInline):
@@ -24,6 +24,12 @@ class FavoriteConstructorInline(admin.TabularInline):
     extra = 0
 
 
+class DashboardBlockInline(admin.TabularInline):
+    model = DashboardBlock
+    fields = ("kind", "position", "is_visible")
+    extra = 0
+
+
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     form = UserChangeForm
@@ -32,7 +38,7 @@ class UserAdmin(DjangoUserAdmin):
     search_fields = ("email",)
     ordering = ("-date_joined",)
     readonly_fields = ("ics_token", "consent_at", "last_login", "date_joined")
-    inlines = [FavoriteSeriesInline, FavoriteDriverInline, FavoriteConstructorInline]
+    inlines = [FavoriteSeriesInline, FavoriteDriverInline, FavoriteConstructorInline, DashboardBlockInline]
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),

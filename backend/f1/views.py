@@ -1,4 +1,4 @@
-from django.db.models import Count, Max, Sum
+from django.db.models import Count, Sum
 from django.http import Http404
 from django.utils import timezone
 from rest_framework import serializers, viewsets
@@ -17,6 +17,7 @@ from .serializers import (
     EventHeaderSerializer,
     SessionBriefSerializer,
 )
+from .stats import DriverStatsService, latest_season
 from .telemetry import telemetry_state
 
 RESULT_ORDER = [
@@ -249,14 +250,9 @@ class F1DataView(viewsets.ViewSet):
         if driver is None:
             raise Http404
         season = self._season(request)
-        results = list(
-            SessionResult.objects.filter(
-                driver=driver, session__event__season=season, session__event__series__code="f1"
-            ).select_related("session__event", "constructor")
-        )
+        service = DriverStatsService()
+        results = service.season_results(driver, season)
         races = sorted((r for r in results if r.session.type in RACES), key=lambda r: r.session.start_time)
-        standing = self._last_standings(DriverStanding, season, "driver_id").get(driver.pk)
-        positions = [r.position for r in races if r.session.type == Session.Type.RACE and r.position]
         team = max(results, key=lambda r: r.session.start_time).constructor if results else None
         return Response(
             {
@@ -264,16 +260,7 @@ class F1DataView(viewsets.ViewSet):
                 "driver": DriverDetailSerializer(driver).data,
                 "constructor": ConstructorSerializer(team).data if team else None,
                 "favourite": driver.pk in self._favourite_drivers(request.user),
-                "stats": {
-                    "position": standing.position if standing else None,
-                    "points": standing.points if standing else 0,
-                    "wins": standing.wins if standing else 0,
-                    "podiums": sum(1 for p in positions if p <= 3),
-                    "poles": sum(1 for r in results if r.session.type == Session.Type.QUALIFYING and r.position == 1),
-                    "best_finish": min(positions, default=None),
-                    "races": sum(1 for r in races if r.session.type == Session.Type.RACE),
-                    "dnfs": sum(1 for r in races if r.session.type == Session.Type.RACE and r.position is None),
-                },
+                "stats": service.season_stats(driver, season, results),
                 "results": [
                     {
                         "event": EventBriefSerializer(r.session.event).data,
@@ -388,10 +375,7 @@ class F1DataView(viewsets.ViewSet):
             if not value.isdigit():
                 raise serializers.ValidationError({"season": ["Must be a year."]})
             return int(value)
-        latest = SessionResult.objects.filter(session__event__series__code="f1").aggregate(
-            season=Max("session__event__season")
-        )["season"]
-        return latest or timezone.now().year
+        return latest_season()
 
     @staticmethod
     def _teams(season):
