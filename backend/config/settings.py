@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 import environ
 
@@ -154,6 +155,8 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ApexPulse <no-reply@apex
 
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 BACKEND_URL = env("BACKEND_URL", default="")
+if BACKEND_URL:
+    ALLOWED_HOSTS.append(urlparse(BACKEND_URL).hostname)
 
 # --- Payments ---
 LIQPAY_PUBLIC_KEY = env("LIQPAY_PUBLIC_KEY", default="")
