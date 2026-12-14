@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+CURRENCIES = {840: "USD", 978: "EUR", 980: "UAH"}
+
 
 class Plan(models.Model):
     code = models.CharField(max_length=20, unique=True)
@@ -16,6 +18,10 @@ class Plan(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def currency_code(self):
+        return CURRENCIES[self.currency]
+
 
 class Subscription(models.Model):
     class Status(models.TextChoices):
@@ -27,7 +33,7 @@ class Subscription(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscriptions")
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="subscriptions")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
-    mono_wallet_id = models.CharField(max_length=64, blank=True, help_text="Saved card token.")
+    order_id = models.CharField(max_length=64, blank=True, help_text="LiqPay order_id of the subscription.")
     started_at = models.DateTimeField(default=timezone.now)
     next_charge_at = models.DateTimeField(null=True, blank=True, help_text="Premium is on until this moment.")
     cancelled_at = models.DateTimeField(null=True, blank=True)
@@ -42,3 +48,38 @@ class Subscription(models.Model):
         if self.status not in (self.Status.ACTIVE, self.Status.CANCELLED):
             return False
         return self.next_charge_at is not None and self.next_charge_at > timezone.now()
+
+
+class Payment(models.Model):
+    class Status(models.TextChoices):
+        CREATED = "CREATED", "Created"
+        PROCESSING = "PROCESSING", "Processing"
+        SUCCESS = "SUCCESS", "Success"
+        FAILURE = "FAILURE", "Failure"
+        EXPIRED = "EXPIRED", "Expired"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="payments"
+    )
+    subscription = models.ForeignKey(
+        Subscription, on_delete=models.SET_NULL, null=True, blank=True, related_name="payments"
+    )
+    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="payments")
+    order_id = models.CharField(max_length=64, db_index=True)
+    payment_id = models.CharField(max_length=32, unique=True, null=True, blank=True, help_text="LiqPay payment_id.")
+    amount_cents = models.PositiveIntegerField()
+    currency = models.PositiveSmallIntegerField(default=840)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.CREATED)
+    created_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    webhook_payload = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.order_id} {self.status}"
+
+    @property
+    def currency_code(self):
+        return CURRENCIES.get(self.currency, str(self.currency))

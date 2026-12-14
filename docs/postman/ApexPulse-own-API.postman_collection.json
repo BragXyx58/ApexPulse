@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ApexPulse - own API",
-    "description": "sign up → log in → change time zone → schedule, event, search → F1 standings, drivers, teams, results, race control, favourites → .ics link and feed → delete account",
+    "description": "sign up → log in → change time zone → schedule, event, search → F1 standings, drivers, teams, results, race control, favourites → .ics link and feed → plans, checkout and subscription → delete account",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -61,6 +61,10 @@
     },
     {
       "key": "race_session_id",
+      "value": ""
+    },
+    {
+      "key": "order_id",
       "value": ""
     }
   ],
@@ -1019,6 +1023,243 @@
               "pm.test(\"403 favorite_series_limit\", () => {",
               "    pm.response.to.have.status(403);",
               "    pm.expect(pm.response.json().code).to.eql(\"favorite_series_limit\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plans as guest",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/plans/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "plans",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "const premium = pm.response.json().find((plan) => plan.code === \"premium_monthly\");",
+              "pm.test(\"$2.99 a month\", () => {",
+              "    pm.expect(premium.price_cents).to.eql(299);",
+              "    pm.expect(premium.currency).to.eql(\"USD\");",
+              "    pm.expect(premium.interval).to.eql(\"month\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscription on Free",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/billing/subscription/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "billing",
+            "subscription",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"no subscription\", () => {",
+              "    pm.expect(pm.response.json().is_premium).to.eql(false);",
+              "    pm.expect(pm.response.json().subscription).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel on Free",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/billing/subscription/cancel/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "billing",
+            "subscription",
+            "cancel",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 premium_required\", () => {",
+              "    pm.response.to.have.status(403);",
+              "    pm.expect(pm.response.json().code).to.eql(\"premium_required\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/billing/checkout/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "billing",
+            "checkout",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"plan\": \"premium_monthly\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201 with LiqPay form\", () => {",
+              "    pm.response.to.have.status(201);",
+              "    const checkout = pm.response.json().checkout;",
+              "    pm.expect(checkout.url).to.eql(\"https://www.liqpay.ua/api/3/checkout\");",
+              "    pm.expect(checkout.data).to.be.a(\"string\");",
+              "    pm.expect(checkout.signature).to.be.a(\"string\");",
+              "});",
+              "pm.collectionVariables.set(\"order_id\", pm.response.json().order_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhook with wrong signature",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/billing/webhook/liqpay/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "billing",
+            "webhook",
+            "liqpay",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "data",
+              "value": "eyJvcmRlcl9pZCI6ICJ7e29yZGVyX2lkfX0iLCAic3RhdHVzIjogInN1YnNjcmliZWQifQ==",
+              "type": "text"
+            },
+            {
+              "key": "signature",
+              "value": "not-a-signature",
+              "type": "text"
+            }
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"400 invalid_signature\", () => {",
+              "    pm.response.to.have.status(400);",
+              "    pm.expect(pm.response.json().code).to.eql(\"invalid_signature\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/billing/payments/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "billing",
+            "payments",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"unpaid checkout is not in the history\", () => {",
+              "    const ids = pm.response.json().map((payment) => payment.order_id);",
+              "    pm.expect(ids).to.not.include(pm.collectionVariables.get(\"order_id\"));",
               "});"
             ]
           }

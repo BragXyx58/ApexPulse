@@ -6,6 +6,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
+from billing.services import SubscriptionService
 from config.exceptions import FavoriteSeriesLimit
 
 from .models import FavoriteConstructor, FavoriteDriver, FavoriteSeries
@@ -53,8 +54,13 @@ class FavoritesService:
 class AccountDeletionService:
     @transaction.atomic
     def delete(self, user):
+        SubscriptionService().cancel_for_deletion(user)
+        self._anonymize_payments(user)
         blacklist_all_tokens(user)
         user.delete()
+
+    def _anonymize_payments(self, user):
+        user.payments.update(user=None)
 
 
 class PasswordResetService:

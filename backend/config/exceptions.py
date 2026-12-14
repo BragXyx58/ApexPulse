@@ -25,6 +25,24 @@ class FavoriteSeriesLimit(exceptions.PermissionDenied):
     default_code = "favorite_series_limit"
 
 
+class AlreadyPremium(exceptions.APIException):
+    status_code = 409
+    default_detail = "You already have an active Premium subscription."
+    default_code = "already_premium"
+
+
+class PaymentUnavailable(exceptions.APIException):
+    status_code = 503
+    default_detail = "Payments are not available right now. Try again later."
+    default_code = "payment_unavailable"
+
+
+class InvalidSignature(exceptions.APIException):
+    status_code = 400
+    default_detail = "Signature check failed."
+    default_code = "invalid_signature"
+
+
 def exception_handler(exc, context):
     if isinstance(exc, Http404):
         exc = exceptions.NotFound()

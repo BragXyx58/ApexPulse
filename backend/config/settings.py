@@ -122,6 +122,7 @@ REST_FRAMEWORK = {
         "user": "120/min",
         "auth": "10/min",
         "ics": "60/hour",
+        "webhook": "120/min",
     },
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
 }
@@ -152,6 +153,11 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ApexPulse <no-reply@apexpulse.local>")
 
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+BACKEND_URL = env("BACKEND_URL", default="")
+
+# --- Payments ---
+LIQPAY_PUBLIC_KEY = env("LIQPAY_PUBLIC_KEY", default="")
+LIQPAY_PRIVATE_KEY = env("LIQPAY_PRIVATE_KEY", default="")
 
 # --- Data sources ---
 THESPORTSDB_API_KEY = env("THESPORTSDB_API_KEY", default="123")
