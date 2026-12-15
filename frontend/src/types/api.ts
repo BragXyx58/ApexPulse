@@ -96,6 +96,14 @@ export type EventBrief = {
 
 export type EventHeader = EventBrief & { circuit: Circuit | null }
 
+export type RaceReport = {
+  event: EventBrief
+  status: 'READY' | 'FAILED'
+  size: number
+  generated_at: string
+  pdf_url: string
+}
+
 export type Finisher = { driver: DriverBrief; constructor: ConstructorBrief }
 
 export type SeasonEventStatus = 'finished' | 'next' | 'upcoming' | 'cancelled'

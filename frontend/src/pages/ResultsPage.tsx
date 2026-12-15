@@ -11,7 +11,8 @@ import SeasonEventCard from '../components/f1/SeasonEventCard'
 import SeasonPicker from '../components/f1/SeasonPicker'
 import SessionTabs from '../components/f1/SessionTabs'
 import { pageWidth } from '../components/layout/page'
-import { ButtonLink } from '../components/ui/Button'
+import ReportSheet from '../components/reports/ReportSheet'
+import Button, { ButtonLink } from '../components/ui/Button'
 import Icon from '../components/ui/Icon'
 import SegmentedControl from '../components/ui/SegmentedControl'
 import { useApi } from '../hooks/useApi'
@@ -25,6 +26,7 @@ import type {
   Favorites,
   Finisher,
   RaceControlResponse,
+  RaceReport,
   ResultsResponse,
   SeasonEvent,
   SeasonEventsResponse,
@@ -232,6 +234,8 @@ function EventResults({ id }: { id: string }) {
   const constructors = useApi<StandingsResponse<ConstructorStanding>>(season && '/f1/standings/constructors/', {
     season,
   })
+  const reports = useApi<RaceReport[]>(user?.is_premium && season ? '/reports/' : null, { season })
+  const [reportOpen, setReportOpen] = useState(false)
 
   if (error) {
     return error.code === 'not_found' ? (
@@ -248,6 +252,7 @@ function EventResults({ id }: { id: string }) {
   const where = event.circuit?.name
   const sprint = session?.type === 'SPRINT' ? '?session=SPRINT' : ''
   const analytics = user?.is_premium ? `/analytics/${id}${sprint}` : undefined
+  const report = reports.data?.find((item) => item.event.id === event.id)
 
   return (
     <div className={page}>
@@ -269,7 +274,18 @@ function EventResults({ id }: { id: string }) {
             {formatLongDate(event.end_date)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {report && (
+            <Button
+              variant="secondary"
+              size="l"
+              icon="download"
+              className="bg-surface"
+              onClick={() => setReportOpen(true)}
+            >
+              Race report
+            </Button>
+          )}
           <RoundLink event={data.previous} side="previous" to={(item) => `/results/${item.id}`} />
           <RoundLink event={data.next} side="next" to={(item) => `/results/${item.id}`} />
         </div>
@@ -321,6 +337,7 @@ function EventResults({ id }: { id: string }) {
           {race && data.telemetry !== 'missing' && <AnalyticsTeaser to={analytics} />}
         </div>
       </div>
+      {report && reportOpen && <ReportSheet report={report} onClose={() => setReportOpen(false)} />}
     </div>
   )
 }

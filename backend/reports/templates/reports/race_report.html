@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ event.name }} report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+    background: {{ c.page }};
+    @bottom-left {
+      content: "ApexPulse · {{ event.season }} round {{ event.round }}";
+      font: 7pt "DejaVu Sans", sans-serif;
+      color: {{ c.muted }};
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font: 7pt "DejaVu Sans", sans-serif;
+      color: {{ c.muted }};
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 8.5pt/1.45 "DejaVu Sans", sans-serif; color: {{ c.ink }}; }
+  .cover { padding: 16pt 18pt 18pt; border-radius: 12pt; background: {{ c.accent }}; color: {{ c.on_accent }}; }
+  .top { display: flex; align-items: center; justify-content: space-between; font-size: 7.5pt; }
+  .brand { display: flex; align-items: center; gap: 6pt; font-size: 10pt; font-weight: bold; }
+  .brand svg { width: 16pt; height: 16pt; }
+  .cover h1 { margin: 22pt 0 3pt; font-size: 24pt; line-height: 1.1; }
+  .cover p { margin: 0; opacity: 0.85; }
+  .stats { display: flex; gap: 6pt; margin-top: 10pt; }
+  .stat { flex: 1; padding: 7pt 9pt; border-radius: 8pt; background: {{ c.surface }}; }
+  .stat span, .label { display: block; font-size: 6.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.07em; color: {{ c.muted }}; }
+  .stat b { display: block; margin-top: 2pt; font-size: 8.5pt; }
+  .podium { display: flex; gap: 6pt; margin-top: 6pt; }
+  .step { flex: 1; padding: 9pt 10pt; border-radius: 8pt; background: {{ c.surface }}; border-top: 3pt solid; }
+  .step.marked { background: {{ c.mark }}; }
+  .step .place { font-size: 18pt; font-weight: bold; line-height: 1; }
+  .step .name { margin-top: 5pt; font-size: 10pt; font-weight: bold; }
+  .step .team, .step .time { color: {{ c.muted }}; }
+  h2 { display: flex; align-items: center; gap: 6pt; margin: 18pt 0 6pt; font-size: 12pt; }
+  h2::before { content: ""; width: 4pt; height: 12pt; border-radius: 2pt; background: {{ c.accent }}; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 4pt 5pt; font-size: 6.5pt; text-align: left; text-transform: uppercase; letter-spacing: 0.06em; color: {{ c.muted }}; border-bottom: 1pt solid {{ c.line }}; }
+  td { padding: 3pt 5pt; border-bottom: 0.5pt solid {{ c.line }}; }
+  tr { page-break-inside: avoid; }
+  tr.marked td { background: {{ c.mark }}; font-weight: bold; }
+  .num { text-align: right; white-space: nowrap; }
+  .pos { width: 22pt; font-weight: bold; }
+  .move { width: 24pt; font-size: 7pt; color: {{ c.muted }}; }
+  .team-cell { white-space: nowrap; }
+  .dot { display: inline-block; width: 6pt; height: 6pt; margin-right: 5pt; border-radius: 2pt; }
+  .tag { margin-left: 4pt; padding: 0 3pt; border-radius: 3pt; font-size: 6pt; font-weight: bold; color: {{ c.on_accent }}; background: {{ c.accent }}; }
+  .chart { width: 100%; }
+  .tyre { margin-right: 9pt; }
+  .note { margin: 3pt 0 0; font-size: 7pt; color: {{ c.muted }}; }
+  .columns { display: flex; gap: 12pt; }
+  .columns .label { margin-bottom: 2pt; }
+  .compact td { padding: 2pt 5pt; }
+  .columns > div { flex: 1; }
+  .keep { page-break-inside: avoid; }
+  .break { page-break-before: always; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 30 30"><rect width="30" height="30" rx="9" fill="{{ c.on_accent }}"/><path d="M5 16H10L12.5 9L16 22L19 12L21 16H25" fill="none" stroke="{{ c.accent }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ApexPulse
+    </div>
+    <div>Race report{% if dated %} · {{ generated }}{% endif %}</div>
+  </div>
+  <h1>{{ event.name }}</h1>
+  <p>Formula 1 · {{ event.season }} season · Round {{ event.round }} · {{ race_day }}</p>
+</div>
+
+<div class="stats">
+  {% for stat in stats %}
+  <div class="stat"><span>{{ stat.label }}</span><b>{{ stat.value }}</b></div>
+  {% endfor %}
+</div>
+
+<div class="podium">
+  {% for row in podium %}
+  <div class="step{% if row.marked %} marked{% endif %}" style="border-color: {{ row.color }}">
+    <div class="place">P{{ row.position }}</div>
+    <div class="name">{{ row.driver.first_name }} {{ row.driver.last_name }}</div>
+    <div class="team">{{ row.team.name }}</div>
+    <div class="time">{{ row.time }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<h2>Race classification</h2>
+<table>
+  <thead>
+    <tr><th>Pos</th><th>Driver</th><th>Team</th><th class="num">Grid</th><th class="num">Laps</th><th>Time / status</th><th class="num">Pts</th></tr>
+  </thead>
+  <tbody>
+    {% for row in results %}
+    <tr{% if row.marked %} class="marked"{% endif %}>
+      <td class="pos">{{ row.position }}</td>
+      <td>{{ row.driver.first_name }} {{ row.driver.last_name }}{% if row.fastest %}<span class="tag">FL</span>{% endif %}</td>
+      <td class="team-cell"><span class="dot" style="background: {{ row.color }}"></span>{{ row.team.name }}</td>
+      <td class="num">{{ row.grid }}</td>
+      <td class="num">{{ row.laps }}</td>
+      <td>{{ row.time }}</td>
+      <td class="num">{{ row.points }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if gained_chart %}
+<div class="keep">
+  <h2>Places gained from the grid</h2>
+  <img class="chart" src="{{ gained_chart }}" alt="">
+  <p class="note">Classified drivers in finishing order. Pit lane starts are left out.</p>
+</div>
+{% endif %}
+
+{% if drivers %}
+<h2>Championship after round {{ event.round }}</h2>
+<div class="columns compact">
+  <div>
+    <span class="label">Drivers</span>
+    <table>
+      <thead><tr><th>Pos</th><th></th><th>Driver</th><th class="num">Wins</th><th class="num">Pts</th></tr></thead>
+      <tbody>
+        {% for row in drivers %}
+        <tr{% if row.marked %} class="marked"{% endif %}>
+          <td class="pos">{{ row.position }}</td>
+          <td class="move">{{ row.change }}</td>
+          <td><span class="dot" style="background: {{ row.color }}"></span>{{ row.driver.first_name }} {{ row.driver.last_name }}</td>
+          <td class="num">{{ row.wins }}</td>
+          <td class="num">{{ row.points }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <span class="label">Constructors</span>
+    <table>
+      <thead><tr><th>Pos</th><th></th><th>Team</th><th class="num">Wins</th><th class="num">Pts</th></tr></thead>
+      <tbody>
+        {% for row in constructors %}
+        <tr{% if row.marked %} class="marked"{% endif %}>
+          <td class="pos">{{ row.position }}</td>
+          <td class="move">{{ row.change }}</td>
+          <td class="team-cell"><span class="dot" style="background: {{ row.color }}"></span>{{ row.team.name }}</td>
+          <td class="num">{{ row.wins }}</td>
+          <td class="num">{{ row.points }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="note">Arrows show the change since the previous round.</p>
+{% endif %}
+
+{% if analysis %}
+<div class="break">
+  <h2>Race analysis</h2>
+  <div class="stats">
+    {% for stat in analysis.numbers %}
+    <div class="stat"><span>{{ stat.label }}</span><b>{{ stat.value }}</b></div>
+    {% endfor %}
+  </div>
+  {% if analysis.strategy %}
+  <h2>Tyre strategy</h2>
+  <img class="chart" src="{{ analysis.strategy }}" alt="">
+  <p class="note">
+    {% for tyre in analysis.tyres %}<span class="tyre"><span class="dot" style="background: {{ tyre.color }}"></span>{{ tyre.name }}</span>{% endfor %}
+  </p>
+  {% endif %}
+  <div class="columns">
+    {% if analysis.pace %}
+    <div style="flex: 2.2">
+      <h2>Race pace</h2>
+      <img class="chart" src="{{ analysis.pace }}" alt="">
+      <p class="note">Pit laps, the first lap and laps slower than 107% of the median are left out. Grey bands are safety car periods.</p>
+    </div>
+    {% endif %}
+    {% if analysis.stops %}
+    <div>
+      <h2>Fastest stops</h2>
+      <table class="compact">
+        <thead><tr><th>Driver</th><th class="num">Lap</th><th class="num">Pit lane</th></tr></thead>
+        <tbody>
+          {% for stop in analysis.stops %}
+          <tr>
+            <td><span class="dot" style="background: {{ stop.color }}"></span>{{ stop.driver.last_name }}</td>
+            <td class="num">{{ stop.lap }}</td>
+            <td class="num">{{ stop.time }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="note">Time from pit entry to pit exit.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if drivers %}
+<div class="break">
+  <h2>Drivers' points</h2>
+  {% if drivers_chart %}<img class="chart" src="{{ drivers_chart }}" alt="">{% endif %}
+  <h2>Constructors' points</h2>
+  {% if teams_chart %}<img class="chart" src="{{ teams_chart }}" alt="">{% endif %}
+</div>
+{% endif %}
+</body>
+</html>

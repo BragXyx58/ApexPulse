@@ -930,6 +930,66 @@
       ]
     },
     {
+      "name": "Reports on Free",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/reports/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "reports",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 for Free\", () => pm.response.to.have.status(403));",
+              "pm.test(\"premium_required\", () => pm.expect(pm.response.json().code).to.eql(\"premium_required\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report PDF on Free",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/reports/{{f1_event_id}}/pdf/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "reports",
+            "{{f1_event_id}}",
+            "pdf",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"403 for Free\", () => pm.response.to.have.status(403));",
+              "pm.test(\"premium_required\", () => pm.expect(pm.response.json().code).to.eql(\"premium_required\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Add favourite driver",
       "request": {
         "method": "POST",

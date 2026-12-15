@@ -11,6 +11,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import PricingPage from './pages/PricingPage'
+import ReportsPage from './pages/ReportsPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ResultsPage from './pages/ResultsPage'
 import RivalryPage from './pages/RivalryPage'
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'analytics/:id', element: <AnalyticsPage /> },
       { path: 'rivalry', element: <RivalryPage /> },
+      { path: 'reports', element: <ReportsPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'pricing', element: <PricingPage /> },
       {

@@ -13,6 +13,7 @@ export const memberNav: NavLinkItem[] = [
   { to: '/standings', label: 'Standings' },
   { to: '/analytics', label: 'Analytics', premium: true },
   { to: '/rivalry', label: 'Rivalry', premium: true },
+  { to: '/reports', label: 'Reports', premium: true },
   { to: '/', label: 'Dashboard', premiumOnly: true },
 ]
 

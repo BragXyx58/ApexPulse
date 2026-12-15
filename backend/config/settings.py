@@ -103,6 +103,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+REPORTS_ROOT = BASE_DIR / "private" / "reports"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -124,6 +125,7 @@ REST_FRAMEWORK = {
         "auth": "10/min",
         "ics": "60/hour",
         "webhook": "120/min",
+        "report": "20/min",
     },
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
 }

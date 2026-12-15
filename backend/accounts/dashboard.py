@@ -5,6 +5,7 @@ from analytics.rivalry import RivalryService
 from f1.models import DriverStanding, SessionResult
 from f1.serializers import ConstructorSerializer, DriverSerializer, EventBriefSerializer
 from f1.stats import DriverStatsService, last_standing, latest_season
+from reports.models import RaceReport, pdf_url
 from schedule.models import Event, Series, Session
 from schedule.serializers import SeriesSerializer, SessionSerializer
 
@@ -79,7 +80,8 @@ class DashboardService:
         )
         if event is None:
             return None
-        return {"event": EventBriefSerializer(event).data, "pdf_url": None}
+        ready = RaceReport.objects.filter(event=event, status=RaceReport.Status.READY).exists()
+        return {"event": EventBriefSerializer(event).data, "pdf_url": pdf_url(event.pk) if ready else None}
 
     def favourite_drivers(self, user):
         season = latest_season()
