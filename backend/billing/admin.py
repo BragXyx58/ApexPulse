@@ -13,9 +13,9 @@ class PlanAdmin(admin.ModelAdmin):
 class SubscriptionAdmin(admin.ModelAdmin):
     list_display = ("user", "plan", "status", "started_at", "next_charge_at", "cancelled_at")
     list_filter = ("status", "plan")
-    search_fields = ("user__email", "order_id", "stripe_id")
+    search_fields = ("user__email", "order_id", "mono_id")
     autocomplete_fields = ("user",)
-    readonly_fields = ("order_id", "stripe_id")
+    readonly_fields = ("order_id", "mono_id")
 
 
 @admin.register(Payment)

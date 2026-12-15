@@ -12,7 +12,7 @@ import type { Plan } from '../types/api'
 const questions = [
   {
     question: 'How do I pay?',
-    answer: 'With a card on the Stripe payment page. ApexPulse never sees your card details.',
+    answer: 'With a card on the monobank payment page. ApexPulse never sees your card details.',
   },
   {
     question: 'How does the subscription work?',

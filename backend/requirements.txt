@@ -11,3 +11,4 @@ django-celery-beat
 matplotlib
 weasyprint
 requests
+cryptography

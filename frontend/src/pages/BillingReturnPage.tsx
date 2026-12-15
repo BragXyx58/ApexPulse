@@ -80,13 +80,13 @@ export default function BillingReturnPage() {
   const screens: Record<State, { icon: ReactNode; title: string; text: string; actions?: ReactNode }> = {
     waiting: {
       icon: <span className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" />,
-      title: 'Waiting for Stripe',
-      text: 'Premium switches on as soon as Stripe confirms the payment. It usually takes a few seconds.',
+      title: 'Waiting for monobank',
+      text: 'Premium switches on as soon as monobank confirms the payment. It usually takes a few seconds.',
     },
     slow: {
       icon: <span className="size-5 rounded-full border-2 border-current border-t-transparent" />,
-      title: "Stripe hasn't confirmed yet",
-      text: 'The payment may still be processing. Premium turns on by itself once Stripe confirms it, you can leave this page.',
+      title: "monobank hasn't confirmed yet",
+      text: 'The payment may still be processing. Premium turns on by itself once monobank confirms it, you can leave this page.',
       actions: (
         <>
           <Button variant="accent" size="xl" onClick={again}>
@@ -119,11 +119,12 @@ export default function BillingReturnPage() {
       icon: <Icon name="close" size={22} />,
       title: "The payment didn't go through",
       text:
-        checkout.error?.detail ?? 'Stripe declined the payment and no money was taken. Try again or use another card.',
+        checkout.error?.detail ??
+        'monobank declined the payment and no money was taken. Try again or use another card.',
       actions: (
         <>
           <Button variant="accent" size="xl" onClick={checkout.start} disabled={checkout.pending}>
-            {checkout.pending ? 'Opening Stripe…' : 'Try again'}
+            {checkout.pending ? 'Opening monobank…' : 'Try again'}
           </Button>
           <ButtonLink to="/pricing" variant="secondary" size="xl">
             Back to plans

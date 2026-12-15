@@ -34,7 +34,7 @@ class Subscription(models.Model):
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="subscriptions")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
     order_id = models.CharField(max_length=64, blank=True, help_text="Our order_id of the first payment.")
-    stripe_id = models.CharField(max_length=64, blank=True, db_index=True, help_text="Stripe subscription id.")
+    mono_id = models.CharField(max_length=64, blank=True, db_index=True, help_text="monobank subscription id.")
     started_at = models.DateTimeField(default=timezone.now)
     next_charge_at = models.DateTimeField(null=True, blank=True, help_text="Premium is on until this moment.")
     cancelled_at = models.DateTimeField(null=True, blank=True)
@@ -67,8 +67,12 @@ class Payment(models.Model):
     )
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="payments")
     order_id = models.CharField(max_length=64, db_index=True)
-    checkout_id = models.CharField(max_length=255, blank=True, db_index=True, help_text="Stripe Checkout Session id.")
-    payment_id = models.CharField(max_length=64, unique=True, null=True, blank=True, help_text="Stripe invoice id.")
+    checkout_id = models.CharField(
+        max_length=255, blank=True, db_index=True, help_text="monobank subscription id created at checkout."
+    )
+    payment_id = models.CharField(
+        max_length=64, unique=True, null=True, blank=True, help_text="monobank charge: subscription id and time."
+    )
     amount_cents = models.PositiveIntegerField()
     currency = models.PositiveSmallIntegerField(default=840)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.CREATED)

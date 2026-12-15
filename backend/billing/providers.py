@@ -1,10 +1,14 @@
-import hashlib
-import hmac
+import base64
 import json
-import time
+from datetime import datetime
 
 import requests
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from django.conf import settings
+from django.core.cache import cache
 
 
 class ProviderError(Exception):
@@ -18,131 +22,130 @@ class PaymentProvider:
     def configured(self):
         return False
 
-    def create_checkout(self, *, order_id, amount_cents, currency, product, email, success_url, cancel_url):
-        raise NotImplementedError
-
-    def checkout(self, checkout_id):
+    def create_checkout(self, *, amount_cents, currency, redirect_url, webhook_url=""):
         raise NotImplementedError
 
     def subscription(self, subscription_id):
         raise NotImplementedError
 
-    def cancel(self, subscription_id, at_period_end=True):
+    def charges(self, subscription_id, since):
+        raise NotImplementedError
+
+    def cancel(self, subscription_id):
         raise NotImplementedError
 
     def event(self, payload, signature):
         raise NotImplementedError
 
 
-def period_end(subscription):
-    if not isinstance(subscription, dict):
-        return None
-    items = subscription.get("items", {}).get("data", [])
-    return (items[0].get("current_period_end") if items else None) or subscription.get("current_period_end")
+def parse_time(value):
+    return datetime.fromisoformat(value) if value else None
 
 
-def invoice_subscription(invoice):
-    details = (invoice.get("parent") or {}).get("subscription_details") or {}
-    return details.get("subscription") or invoice.get("subscription")
+class MonobankProvider(PaymentProvider):
+    name = "monobank"
+    api_url = "https://api.monobank.ua"
+    interval = "1m"
+    key_cache = "monobank-pubkey"
+    key_ttl = 60 * 60 * 24
+    key_refresh = "monobank-pubkey-refresh"
 
-
-class StripeProvider(PaymentProvider):
-    name = "stripe"
-    api_url = "https://api.stripe.com/v1"
-    tolerance = 300
-
-    def __init__(self, secret_key=None, webhook_secret=None, timeout=15):
-        self.secret_key = settings.STRIPE_SECRET_KEY if secret_key is None else secret_key
-        self.webhook_secret = settings.STRIPE_WEBHOOK_SECRET if webhook_secret is None else webhook_secret
+    def __init__(self, token=None, timeout=15):
+        self.token = settings.MONOBANK_TOKEN if token is None else token
         self.timeout = timeout
 
     @property
     def configured(self):
-        return bool(self.secret_key)
+        return bool(self.token)
 
-    def create_checkout(self, *, order_id, amount_cents, currency, product, email, success_url, cancel_url):
-        session = self._request(
-            "POST",
-            "/checkout/sessions",
-            {
-                "mode": "subscription",
-                "line_items[0][quantity]": 1,
-                "line_items[0][price_data][currency]": currency.lower(),
-                "line_items[0][price_data][unit_amount]": amount_cents,
-                "line_items[0][price_data][recurring][interval]": "month",
-                "line_items[0][price_data][product_data][name]": product,
-                "customer_email": email,
-                "client_reference_id": order_id,
-                "metadata[order_id]": order_id,
-                "subscription_data[metadata][order_id]": order_id,
-                "success_url": success_url,
-                "cancel_url": cancel_url,
-            },
-        )
-        return {"id": session["id"], "url": session["url"]}
-
-    def checkout(self, checkout_id):
-        session = self._request("GET", f"/checkout/sessions/{checkout_id}", {"expand[]": "subscription"})
-        subscription = session.get("subscription")
-        return {
-            "paid": session.get("status") == "complete" and session.get("payment_status") == "paid",
-            "order_id": session.get("client_reference_id"),
-            "subscription": subscription.get("id") if isinstance(subscription, dict) else subscription,
-            "invoice": session.get("invoice"),
-            "amount_cents": session.get("amount_total"),
-            "period_end": period_end(subscription),
-        }
+    def create_checkout(self, *, amount_cents, currency, redirect_url, webhook_url=""):
+        body = {"amount": amount_cents, "ccy": currency, "interval": self.interval, "redirectUrl": redirect_url}
+        if webhook_url:
+            body["webHookUrls"] = {"chargeUrl": webhook_url, "statusUrl": webhook_url}
+        created = self._request("POST", "/api/merchant/subscription/create", body)
+        return {"id": created["subscriptionId"], "url": created["pageUrl"]}
 
     def subscription(self, subscription_id):
-        subscription = self._request("GET", f"/subscriptions/{subscription_id}", {})
+        remote = self._request("GET", "/api/merchant/subscription/status", params={"subscriptionId": subscription_id})
+        summary = remote.get("summary") or {}
         return {
-            "status": subscription.get("status"),
-            "period_end": period_end(subscription),
-            "cancel_at_period_end": subscription.get("cancel_at_period_end", False),
-            "invoice": subscription.get("latest_invoice"),
+            "active": remote.get("status") == "active",
+            "paid": summary.get("totalPaid", 0),
+            "failed": summary.get("totalFailed", 0),
+            "next_charge": parse_time(remote.get("nextChargeDate")),
         }
 
-    def cancel(self, subscription_id, at_period_end=True):
-        if at_period_end:
-            return self._request("POST", f"/subscriptions/{subscription_id}", {"cancel_at_period_end": "true"})
-        return self._request("DELETE", f"/subscriptions/{subscription_id}", {})
+    def charges(self, subscription_id, since):
+        params = {"subscriptionId": subscription_id, "dateFrom": since.isoformat(timespec="seconds")}
+        found = self._request("GET", "/api/merchant/subscription/payments", params=params)
+        result = []
+        for item in found.get("payments") or []:
+            charged_at = parse_time(item.get("chargedAt"))
+            if charged_at is None:
+                continue
+            result.append(
+                {
+                    "id": f"{subscription_id}-{int(charged_at.timestamp())}",
+                    "status": item.get("status"),
+                    "amount_cents": item.get("amount"),
+                    "charged_at": charged_at,
+                }
+            )
+        return sorted(result, key=lambda charge: charge["charged_at"])
+
+    def cancel(self, subscription_id):
+        body = {"subscriptionId": subscription_id, "action": "cancel"}
+        return self._request("POST", "/api/merchant/subscription/edit", body)
 
     def event(self, payload, signature):
-        if not (self.webhook_secret and payload and signature):
+        if not (payload and signature):
             raise ProviderError("Missing signature.")
-        fields = [part.split("=", 1) for part in signature.split(",") if "=" in part]
-        stamp = next((value for name, value in fields if name == "t"), "")
-        signatures = [value for name, value in fields if name == "v1"]
-        if not stamp.isdigit() or abs(time.time() - int(stamp)) > self.tolerance:
-            raise ProviderError("Signature is too old.")
-        expected = hmac.new(self.webhook_secret.encode(), f"{stamp}.".encode() + payload, hashlib.sha256).hexdigest()
-        if not any(hmac.compare_digest(expected, value) for value in signatures):
-            raise ProviderError("Signature does not match.")
+        try:
+            sign = base64.b64decode(signature)
+        except ValueError as exc:
+            raise ProviderError("Signature is not base64.") from exc
+        if not self._verify(self._key(), payload, sign):
+            if not cache.add(self.key_refresh, True, 60 * 60) or not self._verify(self._key(fresh=True), payload, sign):
+                raise ProviderError("Signature does not match.")
         try:
             return json.loads(payload)
         except ValueError as exc:
             raise ProviderError("Event is not valid JSON.") from exc
 
-    def _request(self, method, path, params):
+    def _key(self, fresh=False):
+        key = None if fresh else cache.get(self.key_cache)
+        if key is None:
+            key = self._request("GET", "/api/merchant/pubkey")["key"]
+            cache.set(self.key_cache, key, self.key_ttl)
+        return key
+
+    @staticmethod
+    def _verify(key, payload, sign):
+        try:
+            load_pem_public_key(base64.b64decode(key)).verify(sign, payload, ec.ECDSA(hashes.SHA256()))
+        except (InvalidSignature, ValueError, TypeError):
+            return False
+        return True
+
+    def _request(self, method, path, body=None, params=None):
         if not self.configured:
-            raise ProviderError("Stripe key is not set.")
-        query = method == "GET"
+            raise ProviderError("monobank token is not set.")
         try:
             response = requests.request(
                 method,
                 f"{self.api_url}{path}",
-                auth=(self.secret_key, ""),
-                params=params if query else None,
-                data=None if query else params,
+                headers={"X-Token": self.token},
+                json=body,
+                params=params,
                 timeout=self.timeout,
             )
-            payload = response.json()
+            payload = response.json() if response.content else {}
         except (requests.RequestException, ValueError) as exc:
-            raise ProviderError(f"Stripe request failed: {exc}") from exc
+            raise ProviderError(f"monobank request failed: {exc}") from exc
         if response.status_code >= 400:
-            raise ProviderError(payload.get("error", {}).get("message") or f"Stripe error {response.status_code}")
+            raise ProviderError(payload.get("errText") or f"monobank error {response.status_code}")
         return payload
 
 
 def get_provider():
-    return StripeProvider()
+    return MonobankProvider()

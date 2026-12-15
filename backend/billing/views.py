@@ -37,7 +37,7 @@ class PaymentView(viewsets.ViewSet):
         return Response({"order_id": payment.order_id, "checkout": form}, status=status.HTTP_201_CREATED)
 
     def webhook(self, request):
-        SubscriptionService().handle_webhook(request.body, request.META.get("HTTP_STRIPE_SIGNATURE", ""))
+        SubscriptionService().handle_webhook(request.body, request.META.get("HTTP_X_SIGN", ""))
         return Response(status=status.HTTP_200_OK)
 
     def subscription(self, request):

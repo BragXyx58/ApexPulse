@@ -1,12 +1,12 @@
-import hashlib
-import hmac
+import base64
 import json
-import time
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
 from unittest import mock
 
 import requests
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -22,13 +22,19 @@ from .services import SubscriptionService, add_month
 User = get_user_model()
 
 PASSWORD = "Verstappen33!"
-WEBHOOK_SECRET = "whsec_test"
 LOCAL_CACHE = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
-STRIPE = {"STRIPE_SECRET_KEY": "sk_test_apexpulse", "STRIPE_WEBHOOK_SECRET": WEBHOOK_SECRET}
+MONO = {"MONOBANK_TOKEN": "mono_test", "BACKEND_URL": ""}
+API = "https://api.monobank.ua"
+KEY = ec.generate_private_key(ec.SECP256R1())
+OTHER_KEY = ec.generate_private_key(ec.SECP256R1())
+PUBKEY = base64.b64encode(
+    KEY.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+).decode()
+KYIV = dt_timezone(timedelta(hours=2))
 
 
 def reply(code=200, **body):
-    response = mock.Mock(status_code=code)
+    response = mock.Mock(status_code=code, content=json.dumps(body).encode() if body else b"")
     response.json.return_value = body
     return response
 
@@ -37,58 +43,58 @@ def stamp(moment):
     return int(moment.timestamp())
 
 
-class FakeStripe:
+def iso(moment):
+    return moment.isoformat(timespec="seconds")
+
+
+def charge(moment, status="success"):
+    return {"amount": 299, "status": status, "ccy": 840, "chargedAt": iso(moment.astimezone(KYIV))}
+
+
+class FakeMono:
     def __init__(self):
         self.calls = []
-        self.sessions = 0
-        self.session = {"status": "open", "payment_status": "unpaid"}
-        self.remote = {"status": "active"}
+        self.headers = []
+        self.created = 0
+        self.remote = {}
+        self.charges = {}
         self.down = False
 
-    def __call__(self, method, url, auth=None, params=None, data=None, timeout=None):
-        path = url.removeprefix("https://api.stripe.com/v1")
-        self.calls.append((method, path, params if method == "GET" else data))
+    def __call__(self, method, url, headers=None, json=None, params=None, timeout=None):
+        path = url.removeprefix(API)
+        self.calls.append((method, path, json if method == "POST" else params))
+        self.headers.append(headers)
         if self.down:
             raise requests.ConnectionError("down")
-        if method == "POST" and path == "/checkout/sessions":
-            self.sessions += 1
-            name = f"cs_test_{self.sessions}"
-            return reply(id=name, url=f"https://checkout.stripe.com/c/pay/{name}")
-        if path.startswith("/checkout/sessions/"):
-            return reply(id=path.rsplit("/", 1)[1], **self.session)
-        if path.startswith("/subscriptions/"):
-            subscription = path.rsplit("/", 1)[1]
-            if method == "DELETE":
-                return reply(id=subscription, status="canceled", cancel_at_period_end=False)
-            if method == "POST":
-                return reply(id=subscription, status="active", cancel_at_period_end=True)
-            return reply(id=subscription, **self.remote)
-        return reply(404, error={"message": "No such object"})
+        if path == "/api/merchant/pubkey":
+            return reply(key=PUBKEY)
+        if path == "/api/merchant/subscription/create":
+            self.created += 1
+            name = f"sub{self.created}"
+            return reply(subscriptionId=name, pageUrl=f"https://pay.monobank.ua/subscription/{name}")
+        if path == "/api/merchant/subscription/status":
+            name = params["subscriptionId"]
+            remote = self.remote.get(name, {"status": "active", "summary": {"totalPaid": 0, "totalFailed": 0}})
+            return reply(subscriptionId=name, amount=299, ccy=840, interval="1m", **remote)
+        if path == "/api/merchant/subscription/payments":
+            return reply(payments=self.charges.get(params["subscriptionId"], []))
+        if path == "/api/merchant/subscription/edit":
+            return reply()
+        return reply(404, errCode="NOT_FOUND", errText="Not found")
 
     def made(self, method, path):
         return [call for call in self.calls if call[:2] == (method, path)]
 
+    def status(self, name, next_charge=None, paid=1, failed=0, active=True):
+        remote = {"status": "active" if active else "cancelled", "summary": {"totalPaid": paid, "totalFailed": failed}}
+        if next_charge:
+            remote["nextChargeDate"] = iso(next_charge)
+        self.remote[name] = remote
 
-def signed(event, secret=WEBHOOK_SECRET, when=None):
+
+def signed(event, key=KEY):
     payload = json.dumps(event).encode()
-    moment = str(when or int(time.time()))
-    signature = hmac.new(secret.encode(), f"{moment}.".encode() + payload, hashlib.sha256).hexdigest()
-    return payload, f"t={moment},v1={signature}"
-
-
-def invoice(subscription, number, paid=True, reason="subscription_cycle", end=None, legacy=False):
-    item = {
-        "id": f"in_{number}",
-        "billing_reason": reason,
-        "amount_paid": 299 if paid else 0,
-        "amount_due": 299,
-        "lines": {"data": [{"period": {"end": end}}]} if end else {"data": []},
-    }
-    if legacy:
-        item["subscription"] = subscription
-    else:
-        item["parent"] = {"subscription_details": {"subscription": subscription}}
-    return {"type": "invoice.paid" if paid else "invoice.payment_failed", "data": {"object": item}}
+    return payload, base64.b64encode(key.sign(payload, ec.ECDSA(hashes.SHA256()))).decode()
 
 
 class PlanSeedTests(TestCase):
@@ -142,50 +148,45 @@ class AddMonthTests(TestCase):
         self.assertEqual(add_month(moment).date().isoformat(), "2027-02-28")
 
 
-@override_settings(CACHES=LOCAL_CACHE, FRONTEND_URL="https://apexpulse.test", **STRIPE)
+@override_settings(CACHES=LOCAL_CACHE, FRONTEND_URL="https://apexpulse.test", **MONO)
 class BillingTestCase(APITestCase):
     def setUp(self):
         cache.clear()
-        self.stripe = FakeStripe()
-        patcher = mock.patch("billing.providers.requests.request", side_effect=self.stripe)
+        self.mono = FakeMono()
+        patcher = mock.patch("billing.providers.requests.request", side_effect=self.mono)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.plan = Plan.objects.get(code="premium_monthly")
         self.user = User.objects.create_user(email="max@example.com", password=PASSWORD)
         response = self.client.post("/api/auth/token/", {"email": self.user.email, "password": PASSWORD})
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+        self.now = timezone.now()
 
     def checkout(self):
         response = self.client.post("/api/billing/checkout/", {}, format="json")
         self.assertEqual(response.status_code, 201)
         return response.data["order_id"]
 
-    def webhook(self, event, **kwargs):
-        payload, signature = signed(event, **kwargs)
+    def webhook(self, event, key=KEY):
+        payload, signature = signed(event, key)
         return self.client.post(
-            "/api/billing/webhook/stripe/", payload, content_type="application/json", HTTP_STRIPE_SIGNATURE=signature
+            "/api/billing/webhook/monobank/", payload, content_type="application/json", HTTP_X_SIGN=signature
         )
 
-    def completed(self, order_id, subscription="sub_1", invoice_id="in_1", payment_status="paid"):
-        checkout_id = Payment.objects.get(order_id=order_id).checkout_id
-        session = {
-            "id": checkout_id,
-            "payment_status": payment_status,
-            "subscription": subscription,
-            "invoice": invoice_id,
-            "client_reference_id": order_id,
-        }
-        response = self.webhook({"type": "checkout.session.completed", "data": {"object": session}})
+    def pay(self, order_id, next_charge=None):
+        name = Payment.objects.get(order_id=order_id).checkout_id
+        self.mono.status(name, next_charge or self.now + timedelta(days=30))
+        response = self.webhook({"subscriptionId": name})
         self.assertEqual(response.status_code, 200)
         return Subscription.objects.filter(order_id=order_id).first()
 
-    def premium(self, days=20, status=Subscription.Status.ACTIVE, stripe_id="sub_old"):
+    def premium(self, days=20, status=Subscription.Status.ACTIVE, mono_id="old"):
         return Subscription.objects.create(
             user=self.user,
             plan=self.plan,
             status=status,
             order_id="apx-old",
-            stripe_id=stripe_id,
+            mono_id=mono_id,
             next_charge_at=timezone.now() + timedelta(days=days),
         )
 
@@ -204,22 +205,27 @@ class CheckoutTests(BillingTestCase):
         self.client.credentials()
         self.assertEqual(self.client.post("/api/billing/checkout/").status_code, 401)
 
-    def test_checkout_session(self):
+    def test_checkout_link(self):
         response = self.client.post("/api/billing/checkout/", {"plan": "premium_monthly"}, format="json")
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.data["checkout"], {"url": "https://checkout.stripe.com/c/pay/cs_test_1"})
-        sent = self.stripe.made("POST", "/checkout/sessions")[0][2]
-        self.assertEqual(sent["mode"], "subscription")
-        self.assertEqual(sent["line_items[0][price_data][unit_amount]"], 299)
-        self.assertEqual(sent["line_items[0][price_data][currency]"], "usd")
-        self.assertEqual(sent["line_items[0][price_data][recurring][interval]"], "month")
-        self.assertEqual(sent["client_reference_id"], response.data["order_id"])
-        self.assertEqual(sent["customer_email"], "max@example.com")
-        self.assertTrue(sent["success_url"].startswith("https://apexpulse.test/billing/return?order=apx-"))
+        self.assertEqual(response.data["checkout"], {"url": "https://pay.monobank.ua/subscription/sub1"})
+        sent = self.mono.made("POST", "/api/merchant/subscription/create")[0][2]
+        self.assertEqual((sent["amount"], sent["ccy"], sent["interval"]), (299, 840, "1m"))
+        order_id = response.data["order_id"]
+        self.assertEqual(sent["redirectUrl"], f"https://apexpulse.test/billing/return?order={order_id}")
+        self.assertNotIn("webHookUrls", sent)
+        self.assertEqual(self.mono.headers[0], {"X-Token": "mono_test"})
         payment = Payment.objects.get()
         self.assertEqual((payment.user, payment.status, payment.amount_cents), (self.user, "CREATED", 299))
-        self.assertEqual(payment.checkout_id, "cs_test_1")
+        self.assertEqual(payment.checkout_id, "sub1")
         self.assertFalse(self.user.is_premium())
+
+    @override_settings(BACKEND_URL="https://apex.example/")
+    def test_webhook_url_when_backend_is_public(self):
+        self.checkout()
+        sent = self.mono.made("POST", "/api/merchant/subscription/create")[0][2]
+        url = "https://apex.example/api/billing/webhook/monobank/"
+        self.assertEqual(sent["webHookUrls"], {"chargeUrl": url, "statusUrl": url})
 
     def test_unknown_plan(self):
         response = self.client.post("/api/billing/checkout/", {"plan": "gold"}, format="json")
@@ -235,15 +241,15 @@ class CheckoutTests(BillingTestCase):
         self.premium(status=Subscription.Status.CANCELLED)
         self.assertEqual(self.client.post("/api/billing/checkout/").status_code, 201)
 
-    @override_settings(STRIPE_SECRET_KEY="")
-    def test_no_keys(self):
+    @override_settings(MONOBANK_TOKEN="")
+    def test_no_token(self):
         response = self.client.post("/api/billing/checkout/")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data["code"], "payment_unavailable")
         self.assertFalse(Payment.objects.exists())
 
-    def test_stripe_down(self):
-        self.stripe.down = True
+    def test_monobank_down(self):
+        self.mono.down = True
         with self.assertLogs("billing.services", level="WARNING"):
             response = self.client.post("/api/billing/checkout/")
         self.assertEqual(response.status_code, 503)
@@ -251,110 +257,141 @@ class CheckoutTests(BillingTestCase):
 
 
 class WebhookTests(BillingTestCase):
-    def test_paid_checkout_makes_premium(self):
+    def test_paid_subscription_makes_premium(self):
         order_id = self.checkout()
-        subscription = self.completed(order_id)
+        next_charge = self.now + timedelta(days=30)
+        subscription = self.pay(order_id, next_charge)
         self.assertTrue(self.user.is_premium())
-        self.assertEqual((subscription.status, subscription.stripe_id), ("ACTIVE", "sub_1"))
+        self.assertEqual((subscription.status, subscription.mono_id), ("ACTIVE", "sub1"))
         self.assertEqual(subscription.order_id, order_id)
-        self.assertEqual(subscription.next_charge_at, add_month(subscription.started_at))
+        self.assertEqual(stamp(subscription.next_charge_at), stamp(next_charge))
         payment = Payment.objects.get()
-        self.assertEqual((payment.status, payment.payment_id, payment.subscription), ("SUCCESS", "in_1", subscription))
+        self.assertEqual((payment.status, payment.subscription), ("SUCCESS", subscription))
         self.assertIsNotNone(payment.paid_at)
 
     def test_wrong_signature(self):
         order_id = self.checkout()
-        session = {"id": "cs_test_1", "payment_status": "paid", "subscription": "sub_1"}
-        response = self.webhook({"type": "checkout.session.completed", "data": {"object": session}}, secret="whsec_x")
+        self.mono.status("sub1", self.now + timedelta(days=30))
+        response = self.webhook({"subscriptionId": "sub1"}, key=OTHER_KEY)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["code"], "invalid_signature")
         self.assertEqual(Payment.objects.get(order_id=order_id).status, "CREATED")
 
-    def test_old_signature(self):
-        self.checkout()
-        session = {"id": "cs_test_1", "payment_status": "paid", "subscription": "sub_1"}
-        event = {"type": "checkout.session.completed", "data": {"object": session}}
-        response = self.webhook(event, when=int(time.time()) - 3600)
+    def test_no_signature(self):
+        response = self.client.post("/api/billing/webhook/monobank/", {"subscriptionId": "sub1"}, format="json")
         self.assertEqual(response.status_code, 400)
-        self.assertFalse(self.user.is_premium())
+        self.assertEqual(self.mono.calls, [])
+
+    def test_key_is_fetched_again_at_most_once_an_hour(self):
+        self.webhook({"subscriptionId": "sub1"}, key=OTHER_KEY)
+        self.webhook({"subscriptionId": "sub1"}, key=OTHER_KEY)
+        self.assertEqual(len(self.mono.made("GET", "/api/merchant/pubkey")), 2)
+
+    def test_key_is_cached(self):
+        self.webhook({"subscriptionId": "other"})
+        self.webhook({"subscriptionId": "other"})
+        self.assertEqual(len(self.mono.made("GET", "/api/merchant/pubkey")), 1)
 
     def test_repeated_event(self):
         order_id = self.checkout()
-        self.completed(order_id)
-        self.completed(order_id)
+        self.pay(order_id)
+        self.pay(order_id)
         self.assertEqual(Payment.objects.count(), 1)
         self.assertEqual(Subscription.objects.count(), 1)
 
-    def test_unknown_session(self):
-        event = {"type": "checkout.session.completed", "data": {"object": {"id": "cs_other", "payment_status": "paid"}}}
-        self.assertEqual(self.webhook(event).status_code, 200)
+    def test_unknown_subscription(self):
+        self.assertEqual(self.webhook({"subscriptionId": "other"}).status_code, 200)
         self.assertFalse(Subscription.objects.exists())
+        self.assertEqual(self.mono.made("GET", "/api/merchant/subscription/status"), [])
 
-    def test_unpaid_session(self):
+    def test_event_without_subscription(self):
+        self.assertEqual(self.webhook({"invoiceId": "inv1", "status": "success"}).status_code, 200)
+        self.assertEqual(self.mono.made("GET", "/api/merchant/subscription/status"), [])
+
+    def test_not_paid_yet(self):
         order_id = self.checkout()
-        self.completed(order_id, payment_status="unpaid")
-        self.assertEqual(Payment.objects.get().status, "CREATED")
+        self.webhook({"subscriptionId": "sub1"})
+        self.assertEqual(Payment.objects.get(order_id=order_id).status, "CREATED")
         self.assertFalse(self.user.is_premium())
+
+    def test_failed_then_paid(self):
+        order_id = self.checkout()
+        self.mono.status("sub1", paid=0, failed=1)
+        self.webhook({"subscriptionId": "sub1"})
+        self.assertEqual(Payment.objects.get(order_id=order_id).status, "FAILURE")
+        self.assertFalse(self.user.is_premium())
+        self.pay(order_id)
+        self.assertEqual(Payment.objects.get(order_id=order_id).status, "SUCCESS")
+        self.assertTrue(self.user.is_premium())
 
     def test_new_subscription_closes_cancelled_one(self):
         old = self.premium(status=Subscription.Status.CANCELLED)
         order_id = self.checkout()
-        self.completed(order_id)
+        self.pay(order_id)
         old.refresh_from_db()
         self.assertEqual(old.status, "EXPIRED")
         self.assertEqual(self.user.subscriptions.get(status="ACTIVE").order_id, order_id)
 
     def test_renewal(self):
-        subscription = self.completed(self.checkout())
-        end = timezone.now() + timedelta(days=61)
-        self.webhook(invoice("sub_1", 2, end=stamp(end)))
+        renewal_at = self.now + timedelta(days=30)
+        subscription = self.pay(self.checkout(), renewal_at)
+        self.mono.status("sub1", self.now + timedelta(days=61))
+        self.mono.charges["sub1"] = [charge(self.now), charge(renewal_at)]
+        self.webhook({"subscriptionId": "sub1"})
         subscription.refresh_from_db()
-        self.assertEqual(stamp(subscription.next_charge_at), stamp(end))
-        renewal = Payment.objects.get(payment_id="in_2")
+        self.assertEqual(stamp(subscription.next_charge_at), stamp(self.now + timedelta(days=61)))
+        renewal = Payment.objects.get(payment_id=f"sub1-{stamp(renewal_at)}")
         self.assertEqual((renewal.status, renewal.amount_cents, renewal.subscription), ("SUCCESS", 299, subscription))
+        self.assertEqual(Payment.objects.count(), 2)
 
     def test_repeated_renewal(self):
-        self.completed(self.checkout())
-        event = invoice("sub_1", 2, end=stamp(timezone.now() + timedelta(days=61)))
-        self.webhook(event)
-        self.webhook(event)
-        self.assertEqual(Payment.objects.filter(payment_id="in_2").count(), 1)
-
-    def test_first_invoice_is_left_to_checkout(self):
-        self.completed(self.checkout())
-        self.webhook(invoice("sub_1", 1, reason="subscription_create"))
-        self.assertEqual(Payment.objects.count(), 1)
+        renewal_at = self.now + timedelta(days=30)
+        self.pay(self.checkout(), renewal_at)
+        self.mono.status("sub1", self.now + timedelta(days=61))
+        self.mono.charges["sub1"] = [charge(renewal_at)]
+        self.webhook({"subscriptionId": "sub1"})
+        self.webhook({"subscriptionId": "sub1"})
+        self.assertEqual(Payment.objects.filter(payment_id=f"sub1-{stamp(renewal_at)}").count(), 1)
 
     def test_failed_renewal(self):
-        subscription = self.completed(self.checkout())
-        self.webhook(invoice("sub_1", 3, paid=False, legacy=True))
+        renewal_at = self.now + timedelta(days=30)
+        subscription = self.pay(self.checkout(), renewal_at)
+        self.mono.charges["sub1"] = [charge(renewal_at, "failed")]
+        self.webhook({"subscriptionId": "sub1"})
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, "PAST_DUE")
-        self.assertEqual(Payment.objects.get(payment_id="in_3").status, "FAILURE")
+        self.assertEqual(Payment.objects.get(payment_id=f"sub1-{stamp(renewal_at)}").status, "FAILURE")
         self.assertFalse(self.user.is_premium())
 
     def test_paid_after_failure(self):
-        subscription = self.completed(self.checkout())
-        self.webhook(invoice("sub_1", 3, paid=False))
-        self.webhook(invoice("sub_1", 3, end=stamp(timezone.now() + timedelta(days=30))))
+        renewal_at = self.now + timedelta(days=30)
+        subscription = self.pay(self.checkout(), renewal_at)
+        self.mono.charges["sub1"] = [charge(renewal_at, "failed")]
+        self.webhook({"subscriptionId": "sub1"})
+        Subscription.objects.filter(pk=subscription.pk).update(next_charge_at=self.now + timedelta(hours=1))
+        retry_at = self.now + timedelta(hours=2)
+        self.mono.status("sub1", self.now + timedelta(days=31))
+        self.mono.charges["sub1"] = [charge(retry_at)]
+        self.webhook({"subscriptionId": "sub1"})
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, "ACTIVE")
-        self.assertEqual(Payment.objects.get(payment_id="in_3").status, "SUCCESS")
+        self.assertEqual(Payment.objects.get(payment_id=f"sub1-{stamp(retry_at)}").status, "SUCCESS")
         self.assertTrue(self.user.is_premium())
 
-    def test_cancelled_in_stripe(self):
-        subscription = self.completed(self.checkout())
-        item = {"id": "sub_1", "status": "active", "cancel_at_period_end": True}
-        self.webhook({"type": "customer.subscription.updated", "data": {"object": item}})
+    def test_cancelled_in_monobank(self):
+        subscription = self.pay(self.checkout())
+        self.mono.status("sub1", active=False)
+        self.webhook({"subscriptionId": "sub1"})
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, "CANCELLED")
         self.assertIsNotNone(subscription.cancelled_at)
         self.assertTrue(self.user.is_premium())
 
-    def test_deleted_in_stripe_after_failed_payment(self):
-        subscription = self.completed(self.checkout())
+    def test_cancelled_in_monobank_after_failed_payment(self):
+        subscription = self.pay(self.checkout())
         Subscription.objects.filter(pk=subscription.pk).update(status=Subscription.Status.PAST_DUE)
-        self.webhook({"type": "customer.subscription.deleted", "data": {"object": {"id": "sub_1"}}})
+        self.mono.status("sub1", active=False)
+        self.webhook({"subscriptionId": "sub1"})
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, "EXPIRED")
 
@@ -362,8 +399,9 @@ class WebhookTests(BillingTestCase):
         order_id = self.checkout()
         self.user.delete()
         self.client.credentials()
-        self.completed(order_id)
-        self.assertEqual(len(self.stripe.made("DELETE", "/subscriptions/sub_1")), 1)
+        self.pay(order_id)
+        cancelled = self.mono.made("POST", "/api/merchant/subscription/edit")
+        self.assertEqual([call[2] for call in cancelled], [{"subscriptionId": "sub1", "action": "cancel"}])
         self.assertFalse(Subscription.objects.exists())
 
 
@@ -392,25 +430,25 @@ class SubscriptionApiTests(BillingTestCase):
         subscription.refresh_from_db()
         self.assertIsNotNone(subscription.cancelled_at)
         self.assertTrue(self.user.is_premium())
-        sent = self.stripe.made("POST", "/subscriptions/sub_old")[0][2]
-        self.assertEqual(sent, {"cancel_at_period_end": "true"})
+        sent = self.mono.made("POST", "/api/merchant/subscription/edit")[0][2]
+        self.assertEqual(sent, {"subscriptionId": "old", "action": "cancel"})
 
     def test_cancel_twice(self):
         self.premium(status=Subscription.Status.CANCELLED)
         response = self.client.post("/api/billing/subscription/cancel/")
         self.assertEqual(response.data["status"], "CANCELLED")
-        self.assertEqual(self.stripe.calls, [])
+        self.assertEqual(self.mono.calls, [])
 
-    def test_cancel_when_stripe_fails(self):
+    def test_cancel_when_monobank_fails(self):
         subscription = self.premium()
-        self.stripe.down = True
+        self.mono.down = True
         response = self.client.post("/api/billing/subscription/cancel/")
         self.assertEqual(response.status_code, 503)
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, "ACTIVE")
 
     def test_payment_history(self):
-        self.completed(self.checkout())
+        self.pay(self.checkout())
         Payment.objects.create(user=self.user, plan=self.plan, order_id="apx-open", amount_cents=299)
         other = User.objects.create_user(email="lando@example.com", password=PASSWORD)
         Payment.objects.create(user=other, plan=self.plan, order_id="apx-x", amount_cents=299, status="SUCCESS")
@@ -424,17 +462,18 @@ class StatusCheckTests(BillingTestCase):
     def check(self, order_id):
         return self.client.post("/api/billing/payments/check/", {"order_id": order_id}, format="json")
 
+    def status_calls(self):
+        return self.mono.made("GET", "/api/merchant/subscription/status")
+
     def test_paid_without_webhook(self):
         order_id = self.checkout()
-        end = timezone.now() + timedelta(days=31)
-        subscription = {"id": "sub_1", "items": {"data": [{"current_period_end": stamp(end)}]}}
-        self.stripe.session = {"status": "complete", "payment_status": "paid", "subscription": subscription}
-        self.stripe.session["invoice"] = "in_1"
+        next_charge = self.now + timedelta(days=31)
+        self.mono.status("sub1", next_charge)
         response = self.check(order_id)
         self.assertEqual(response.data["status"], "SUCCESS")
         self.assertTrue(self.user.is_premium())
-        self.assertEqual(stamp(self.user.subscriptions.get().next_charge_at), stamp(end))
-        self.assertEqual(self.stripe.made("GET", "/checkout/sessions/cs_test_1")[0][2], {"expand[]": "subscription"})
+        self.assertEqual(stamp(self.user.subscriptions.get().next_charge_at), stamp(next_charge))
+        self.assertEqual(self.status_calls()[0][2], {"subscriptionId": "sub1"})
 
     def test_not_paid_yet(self):
         order_id = self.checkout()
@@ -443,42 +482,47 @@ class StatusCheckTests(BillingTestCase):
         self.assertEqual(response.data["status"], "CREATED")
         self.assertFalse(self.user.is_premium())
 
-    def test_stripe_is_asked_once_in_a_while(self):
+    def test_declined_card(self):
+        order_id = self.checkout()
+        self.mono.status("sub1", paid=0, failed=1)
+        self.assertEqual(self.check(order_id).data["status"], "FAILURE")
+
+    def test_monobank_is_asked_once_in_a_while(self):
         order_id = self.checkout()
         self.check(order_id)
         self.check(order_id)
-        self.assertEqual(len(self.stripe.made("GET", "/checkout/sessions/cs_test_1")), 1)
+        self.assertEqual(len(self.status_calls()), 1)
 
     def test_paid_order_is_not_checked(self):
         order_id = self.checkout()
-        self.completed(order_id)
+        self.pay(order_id)
         self.assertEqual(self.check(order_id).data["status"], "SUCCESS")
-        self.assertEqual(self.stripe.made("GET", "/checkout/sessions/cs_test_1"), [])
+        self.assertEqual(len(self.status_calls()), 1)
 
     def test_someone_elses_order(self):
         other = User.objects.create_user(email="lando@example.com", password=PASSWORD)
-        Payment.objects.create(user=other, plan=self.plan, order_id="apx-x", amount_cents=299, checkout_id="cs_x")
+        Payment.objects.create(user=other, plan=self.plan, order_id="apx-x", amount_cents=299, checkout_id="subx")
         self.assertEqual(self.check("apx-x").status_code, 404)
 
 
-@override_settings(CACHES=LOCAL_CACHE, **STRIPE)
+@override_settings(CACHES=LOCAL_CACHE, **MONO)
 class ExpireTests(TestCase):
     def setUp(self):
-        self.stripe = FakeStripe()
-        patcher = mock.patch("billing.providers.requests.request", side_effect=self.stripe)
+        self.mono = FakeMono()
+        patcher = mock.patch("billing.providers.requests.request", side_effect=self.mono)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.user = User.objects.create_user(email="fan@example.com", password="pass12345")
         self.plan = Plan.objects.get(code="premium_monthly")
         self.now = timezone.now()
 
-    def subscription(self, status, hours, stripe_id=""):
+    def subscription(self, status, hours, mono_id=""):
         return Subscription.objects.create(
             user=self.user,
             plan=self.plan,
             status=status,
             order_id=f"apx-{status}-{hours}",
-            stripe_id=stripe_id,
+            mono_id=mono_id,
             next_charge_at=self.now + timedelta(hours=hours),
         )
 
@@ -494,30 +538,44 @@ class ExpireTests(TestCase):
         self.assertEqual(statuses[overdue.pk], "PAST_DUE")
         self.assertEqual(statuses[failing.pk], "EXPIRED")
         self.assertEqual(statuses[ended.pk], "EXPIRED")
-        self.assertEqual(self.stripe.calls, [])
+        self.assertEqual(self.mono.calls, [])
 
     def test_renewal_found_without_webhook(self):
-        subscription = self.subscription(Subscription.Status.ACTIVE, -30, stripe_id="sub_r")
-        end = self.now + timedelta(days=29)
-        self.stripe.remote = {"status": "active", "current_period_end": stamp(end), "latest_invoice": "in_r"}
+        subscription = self.subscription(Subscription.Status.ACTIVE, -30, mono_id="sub_r")
+        charged_at = self.now - timedelta(hours=29)
+        self.mono.status("sub_r", self.now + timedelta(days=29))
+        self.mono.charges["sub_r"] = [charge(charged_at)]
         result = SubscriptionService().expire_overdue(self.now)
         self.assertEqual(result["past_due"], 0)
         subscription.refresh_from_db()
-        self.assertEqual((subscription.status, stamp(subscription.next_charge_at)), ("ACTIVE", stamp(end)))
-        self.assertEqual(Payment.objects.get(payment_id="in_r").status, "SUCCESS")
+        self.assertEqual(subscription.status, "ACTIVE")
+        self.assertEqual(stamp(subscription.next_charge_at), stamp(self.now + timedelta(days=29)))
+        self.assertEqual(Payment.objects.get(payment_id=f"sub_r-{stamp(charged_at)}").status, "SUCCESS")
 
-    def test_unpaid_in_stripe_goes_past_due(self):
-        subscription = self.subscription(Subscription.Status.ACTIVE, -30, stripe_id="sub_u")
-        self.stripe.remote = {"status": "past_due", "current_period_end": stamp(self.now - timedelta(hours=30))}
+    def test_charges_are_asked_from_the_due_date(self):
+        self.subscription(Subscription.Status.ACTIVE, -30, mono_id="sub_d")
         SubscriptionService().expire_overdue(self.now)
+        since = self.mono.made("GET", "/api/merchant/subscription/payments")[0][2]["dateFrom"]
+        self.assertEqual(stamp(datetime.fromisoformat(since)), stamp(self.now - timedelta(hours=54)))
+
+    def test_unpaid_goes_past_due(self):
+        subscription = self.subscription(Subscription.Status.ACTIVE, -30, mono_id="sub_u")
+        result = SubscriptionService().expire_overdue(self.now)
+        self.assertEqual(result["past_due"], 1)
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, "PAST_DUE")
 
-    def test_failing_subscription_is_stopped_in_stripe(self):
-        self.subscription(Subscription.Status.PAST_DUE, -24 * 4, stripe_id="sub_f")
-        self.stripe.remote = {"status": "past_due"}
+    def test_failing_subscription_is_stopped_in_monobank(self):
+        self.subscription(Subscription.Status.PAST_DUE, -24 * 4, mono_id="sub_f")
         SubscriptionService().expire_overdue(self.now)
-        self.assertEqual(len(self.stripe.made("DELETE", "/subscriptions/sub_f")), 1)
+        cancelled = self.mono.made("POST", "/api/merchant/subscription/edit")
+        self.assertEqual([call[2] for call in cancelled], [{"subscriptionId": "sub_f", "action": "cancel"}])
+
+    def test_monobank_down_does_not_break_expiry(self):
+        self.subscription(Subscription.Status.ACTIVE, -30, mono_id="sub_x")
+        self.mono.down = True
+        result = SubscriptionService().expire_overdue(self.now)
+        self.assertEqual(result["past_due"], 1)
 
     def test_old_checkout_expires(self):
         payment = Payment.objects.create(user=self.user, plan=self.plan, order_id="apx-1", amount_cents=299)
@@ -534,11 +592,11 @@ class ExpireTests(TestCase):
         self.assertTrue(self.user.favorite_series.exists())
 
 
-@override_settings(CACHES=LOCAL_CACHE, **STRIPE)
+@override_settings(CACHES=LOCAL_CACHE, **MONO)
 class AccountDeletionTests(APITestCase):
     def setUp(self):
-        self.stripe = FakeStripe()
-        patcher = mock.patch("billing.providers.requests.request", side_effect=self.stripe)
+        self.mono = FakeMono()
+        patcher = mock.patch("billing.providers.requests.request", side_effect=self.mono)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.user = User.objects.create_user(email="max@example.com", password=PASSWORD)
@@ -546,7 +604,7 @@ class AccountDeletionTests(APITestCase):
             user=self.user,
             plan=Plan.objects.get(code="premium_monthly"),
             order_id="apx-1",
-            stripe_id="sub_1",
+            mono_id="sub1",
             next_charge_at=timezone.now() + timedelta(days=10),
         )
         response = self.client.post("/api/auth/token/", {"email": self.user.email, "password": PASSWORD})
@@ -562,12 +620,13 @@ class AccountDeletionTests(APITestCase):
             status="SUCCESS",
         )
         self.assertEqual(self.client.delete("/api/me/", {"password": PASSWORD}).status_code, 204)
-        self.assertEqual(len(self.stripe.made("DELETE", "/subscriptions/sub_1")), 1)
+        cancelled = self.mono.made("POST", "/api/merchant/subscription/edit")
+        self.assertEqual([call[2] for call in cancelled], [{"subscriptionId": "sub1", "action": "cancel"}])
         self.assertIsNone(Payment.objects.get().user)
         self.assertFalse(Subscription.objects.exists())
 
-    def test_delete_when_stripe_is_down(self):
-        self.stripe.down = True
+    def test_delete_when_monobank_is_down(self):
+        self.mono.down = True
         with self.assertLogs("billing.services", level="WARNING"):
             self.assertEqual(self.client.delete("/api/me/", {"password": PASSWORD}).status_code, 204)
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
