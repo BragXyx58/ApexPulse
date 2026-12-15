@@ -1310,9 +1310,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"201 with Stripe Checkout link\", () => {",
+              "pm.test(\"201 with monobank payment link\", () => {",
               "    pm.response.to.have.status(201);",
-              "    pm.expect(pm.response.json().checkout.url).to.match(/^https:\\/\\/checkout\\.stripe\\.com\\//);",
+              "    pm.expect(pm.response.json().checkout.url).to.match(/^https:\\/\\/pay\\.monobank\\.ua\\//);",
               "});",
               "pm.collectionVariables.set(\"order_id\", pm.response.json().order_id);"
             ]
@@ -1375,25 +1375,25 @@
             "value": "application/json"
           },
           {
-            "key": "Stripe-Signature",
-            "value": "t=1,v1=not-a-signature"
+            "key": "X-Sign",
+            "value": "bm90LWEtc2lnbmF0dXJl"
           }
         ],
         "url": {
-          "raw": "{{base_url}}/billing/webhook/stripe/",
+          "raw": "{{base_url}}/billing/webhook/monobank/",
           "host": [
             "{{base_url}}"
           ],
           "path": [
             "billing",
             "webhook",
-            "stripe",
+            "monobank",
             ""
           ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\"type\": \"checkout.session.completed\", \"data\": {\"object\": {\"id\": \"cs_test_x\", \"payment_status\": \"paid\"}}}",
+          "raw": "{\"subscriptionId\": \"x\"}",
           "options": {
             "raw": {
               "language": "json"
