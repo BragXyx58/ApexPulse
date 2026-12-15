@@ -13,17 +13,5 @@ export function planPrice(plan: Plan | undefined) {
 }
 
 export function openCheckout({ checkout }: Checkout) {
-  const form = document.createElement('form')
-  form.method = 'POST'
-  form.action = checkout.url
-  form.acceptCharset = 'utf-8'
-  for (const [name, value] of Object.entries({ data: checkout.data, signature: checkout.signature })) {
-    const input = document.createElement('input')
-    input.type = 'hidden'
-    input.name = name
-    input.value = value
-    form.append(input)
-  }
-  document.body.append(form)
-  form.submit()
+  window.location.assign(checkout.url)
 }

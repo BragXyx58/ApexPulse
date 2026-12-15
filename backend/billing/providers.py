@@ -1,12 +1,10 @@
-import base64
 import hashlib
 import hmac
 import json
+import time
 
 import requests
 from django.conf import settings
-
-from .models import CURRENCIES
 
 
 class ProviderError(Exception):
@@ -20,94 +18,131 @@ class PaymentProvider:
     def configured(self):
         return False
 
-    def subscribe(self, *, order_id, amount_cents, currency, description, start, result_url, server_url=""):
+    def create_checkout(self, *, order_id, amount_cents, currency, product, email, success_url, cancel_url):
         raise NotImplementedError
 
-    def verify(self, data, signature):
+    def checkout(self, checkout_id):
         raise NotImplementedError
 
-    def decode(self, data):
+    def subscription(self, subscription_id):
         raise NotImplementedError
 
-    def unsubscribe(self, order_id):
+    def cancel(self, subscription_id, at_period_end=True):
         raise NotImplementedError
 
-    def status(self, order_id):
+    def event(self, payload, signature):
         raise NotImplementedError
 
 
-class LiqPayProvider(PaymentProvider):
-    name = "liqpay"
-    checkout_url = "https://www.liqpay.ua/api/3/checkout"
-    api_url = "https://www.liqpay.ua/api/request"
+def period_end(subscription):
+    if not isinstance(subscription, dict):
+        return None
+    items = subscription.get("items", {}).get("data", [])
+    return (items[0].get("current_period_end") if items else None) or subscription.get("current_period_end")
 
-    def __init__(self, public_key=None, private_key=None, timeout=15):
-        self.public_key = settings.LIQPAY_PUBLIC_KEY if public_key is None else public_key
-        self.private_key = settings.LIQPAY_PRIVATE_KEY if private_key is None else private_key
+
+def invoice_subscription(invoice):
+    details = (invoice.get("parent") or {}).get("subscription_details") or {}
+    return details.get("subscription") or invoice.get("subscription")
+
+
+class StripeProvider(PaymentProvider):
+    name = "stripe"
+    api_url = "https://api.stripe.com/v1"
+    tolerance = 300
+
+    def __init__(self, secret_key=None, webhook_secret=None, timeout=15):
+        self.secret_key = settings.STRIPE_SECRET_KEY if secret_key is None else secret_key
+        self.webhook_secret = settings.STRIPE_WEBHOOK_SECRET if webhook_secret is None else webhook_secret
         self.timeout = timeout
 
     @property
     def configured(self):
-        return bool(self.public_key and self.private_key)
+        return bool(self.secret_key)
 
-    def sign(self, data):
-        raw = f"{self.private_key}{data}{self.private_key}".encode()
-        return base64.b64encode(hashlib.sha1(raw).digest()).decode()
+    def create_checkout(self, *, order_id, amount_cents, currency, product, email, success_url, cancel_url):
+        session = self._request(
+            "POST",
+            "/checkout/sessions",
+            {
+                "mode": "subscription",
+                "line_items[0][quantity]": 1,
+                "line_items[0][price_data][currency]": currency.lower(),
+                "line_items[0][price_data][unit_amount]": amount_cents,
+                "line_items[0][price_data][recurring][interval]": "month",
+                "line_items[0][price_data][product_data][name]": product,
+                "customer_email": email,
+                "client_reference_id": order_id,
+                "metadata[order_id]": order_id,
+                "subscription_data[metadata][order_id]": order_id,
+                "success_url": success_url,
+                "cancel_url": cancel_url,
+            },
+        )
+        return {"id": session["id"], "url": session["url"]}
 
-    def pack(self, params):
-        body = {"version": 3, "public_key": self.public_key, **params}
-        data = base64.b64encode(json.dumps(body).encode()).decode()
-        return data, self.sign(data)
-
-    def subscribe(self, *, order_id, amount_cents, currency, description, start, result_url, server_url=""):
-        params = {
-            "action": "subscribe",
-            "subscribe": "1",
-            "subscribe_date_start": start.strftime("%Y-%m-%d %H:%M:%S"),
-            "subscribe_periodicity": "month",
-            "amount": amount_cents / 100,
-            "currency": CURRENCIES[currency],
-            "description": description,
-            "order_id": order_id,
-            "result_url": result_url,
-            "language": "en",
+    def checkout(self, checkout_id):
+        session = self._request("GET", f"/checkout/sessions/{checkout_id}", {"expand[]": "subscription"})
+        subscription = session.get("subscription")
+        return {
+            "paid": session.get("status") == "complete" and session.get("payment_status") == "paid",
+            "order_id": session.get("client_reference_id"),
+            "subscription": subscription.get("id") if isinstance(subscription, dict) else subscription,
+            "invoice": session.get("invoice"),
+            "amount_cents": session.get("amount_total"),
+            "period_end": period_end(subscription),
         }
-        if server_url:
-            params["server_url"] = server_url
-        data, signature = self.pack(params)
-        return {"url": self.checkout_url, "data": data, "signature": signature}
 
-    def verify(self, data, signature):
-        if not (self.configured and data and signature):
-            return False
-        return hmac.compare_digest(self.sign(data), signature)
+    def subscription(self, subscription_id):
+        subscription = self._request("GET", f"/subscriptions/{subscription_id}", {})
+        return {
+            "status": subscription.get("status"),
+            "period_end": period_end(subscription),
+            "cancel_at_period_end": subscription.get("cancel_at_period_end", False),
+            "invoice": subscription.get("latest_invoice"),
+        }
 
-    def decode(self, data):
+    def cancel(self, subscription_id, at_period_end=True):
+        if at_period_end:
+            return self._request("POST", f"/subscriptions/{subscription_id}", {"cancel_at_period_end": "true"})
+        return self._request("DELETE", f"/subscriptions/{subscription_id}", {})
+
+    def event(self, payload, signature):
+        if not (self.webhook_secret and payload and signature):
+            raise ProviderError("Missing signature.")
+        fields = [part.split("=", 1) for part in signature.split(",") if "=" in part]
+        stamp = next((value for name, value in fields if name == "t"), "")
+        signatures = [value for name, value in fields if name == "v1"]
+        if not stamp.isdigit() or abs(time.time() - int(stamp)) > self.tolerance:
+            raise ProviderError("Signature is too old.")
+        expected = hmac.new(self.webhook_secret.encode(), f"{stamp}.".encode() + payload, hashlib.sha256).hexdigest()
+        if not any(hmac.compare_digest(expected, value) for value in signatures):
+            raise ProviderError("Signature does not match.")
         try:
-            return json.loads(base64.b64decode(data))
+            return json.loads(payload)
         except ValueError as exc:
-            raise ProviderError("Callback data is not valid JSON.") from exc
+            raise ProviderError("Event is not valid JSON.") from exc
 
-    def unsubscribe(self, order_id):
-        return self._request({"action": "unsubscribe", "order_id": order_id})
-
-    def status(self, order_id):
-        return self._request({"action": "status", "order_id": order_id})
-
-    def _request(self, params):
+    def _request(self, method, path, params):
         if not self.configured:
-            raise ProviderError("LiqPay keys are not set.")
-        data, signature = self.pack(params)
+            raise ProviderError("Stripe key is not set.")
+        query = method == "GET"
         try:
-            response = requests.post(self.api_url, data={"data": data, "signature": signature}, timeout=self.timeout)
-            response.raise_for_status()
+            response = requests.request(
+                method,
+                f"{self.api_url}{path}",
+                auth=(self.secret_key, ""),
+                params=params if query else None,
+                data=None if query else params,
+                timeout=self.timeout,
+            )
             payload = response.json()
         except (requests.RequestException, ValueError) as exc:
-            raise ProviderError(f"LiqPay request failed: {exc}") from exc
-        if payload.get("result") != "ok":
-            raise ProviderError(payload.get("err_description") or payload.get("err_code") or "LiqPay error")
+            raise ProviderError(f"Stripe request failed: {exc}") from exc
+        if response.status_code >= 400:
+            raise ProviderError(payload.get("error", {}).get("message") or f"Stripe error {response.status_code}")
         return payload
 
 
 def get_provider():
-    return LiqPayProvider()
+    return StripeProvider()

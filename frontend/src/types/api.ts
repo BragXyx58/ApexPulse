@@ -311,7 +311,7 @@ export type Plan = {
 
 export type Checkout = {
   order_id: string
-  checkout: { url: string; data: string; signature: string }
+  checkout: { url: string }
 }
 
 export type SubscriptionStatus = 'ACTIVE' | 'PAST_DUE' | 'CANCELLED' | 'EXPIRED'
@@ -336,7 +336,7 @@ export type Payment = {
   plan: string
   amount_cents: number
   currency: string
-  status: 'PROCESSING' | 'SUCCESS' | 'FAILURE'
+  status: 'CREATED' | 'PROCESSING' | 'SUCCESS' | 'FAILURE'
   created_at: string
   paid_at: string | null
 }

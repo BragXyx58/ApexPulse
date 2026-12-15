@@ -159,8 +159,8 @@ if BACKEND_URL:
     ALLOWED_HOSTS.append(urlparse(BACKEND_URL).hostname)
 
 # --- Payments ---
-LIQPAY_PUBLIC_KEY = env("LIQPAY_PUBLIC_KEY", default="")
-LIQPAY_PRIVATE_KEY = env("LIQPAY_PRIVATE_KEY", default="")
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 
 # --- Data sources ---
 THESPORTSDB_API_KEY = env("THESPORTSDB_API_KEY", default="123")

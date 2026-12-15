@@ -1310,14 +1310,56 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"201 with LiqPay form\", () => {",
+              "pm.test(\"201 with Stripe Checkout link\", () => {",
               "    pm.response.to.have.status(201);",
-              "    const checkout = pm.response.json().checkout;",
-              "    pm.expect(checkout.url).to.eql(\"https://www.liqpay.ua/api/3/checkout\");",
-              "    pm.expect(checkout.data).to.be.a(\"string\");",
-              "    pm.expect(checkout.signature).to.be.a(\"string\");",
+              "    pm.expect(pm.response.json().checkout.url).to.match(/^https:\\/\\/checkout\\.stripe\\.com\\//);",
               "});",
               "pm.collectionVariables.set(\"order_id\", pm.response.json().order_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment check",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/billing/payments/check/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "billing",
+            "payments",
+            "check",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_id\": \"{{order_id}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"not paid yet\", () => pm.expect(pm.response.json().status).to.eql(\"CREATED\"));"
             ]
           }
         }
@@ -1327,33 +1369,36 @@
       "name": "Webhook with wrong signature",
       "request": {
         "method": "POST",
-        "header": [],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Stripe-Signature",
+            "value": "t=1,v1=not-a-signature"
+          }
+        ],
         "url": {
-          "raw": "{{base_url}}/billing/webhook/liqpay/",
+          "raw": "{{base_url}}/billing/webhook/stripe/",
           "host": [
             "{{base_url}}"
           ],
           "path": [
             "billing",
             "webhook",
-            "liqpay",
+            "stripe",
             ""
           ]
         },
         "body": {
-          "mode": "urlencoded",
-          "urlencoded": [
-            {
-              "key": "data",
-              "value": "eyJvcmRlcl9pZCI6ICJ7e29yZGVyX2lkfX0iLCAic3RhdHVzIjogInN1YnNjcmliZWQifQ==",
-              "type": "text"
-            },
-            {
-              "key": "signature",
-              "value": "not-a-signature",
-              "type": "text"
+          "mode": "raw",
+          "raw": "{\"type\": \"checkout.session.completed\", \"data\": {\"object\": {\"id\": \"cs_test_x\", \"payment_status\": \"paid\"}}}",
+          "options": {
+            "raw": {
+              "language": "json"
             }
-          ]
+          }
         },
         "auth": {
           "type": "noauth"

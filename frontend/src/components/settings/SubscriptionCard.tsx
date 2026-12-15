@@ -13,6 +13,7 @@ const paymentLabels: Record<Payment['status'], string> = {
   SUCCESS: 'Paid',
   FAILURE: 'Failed',
   PROCESSING: 'Processing',
+  CREATED: 'Not paid',
 }
 
 function Row({ label, value }: { label: string; value: string }) {

@@ -52,7 +52,7 @@ export default function PremiumPlan({ price, className }: { price: string; class
             </ButtonLink>
           ) : user ? (
             <Button variant="accent" size="l" block onClick={checkout.start} disabled={checkout.pending}>
-              {checkout.pending ? 'Opening LiqPay…' : 'Get Premium'}
+              {checkout.pending ? 'Opening Stripe…' : 'Get Premium'}
             </Button>
           ) : (
             <ButtonLink to="/sign-up" state={{ from: '/pricing' }} variant="accent" size="l" block>
@@ -60,7 +60,7 @@ export default function PremiumPlan({ price, className }: { price: string; class
             </ButtonLink>
           )}
           <p role={checkout.error ? 'alert' : undefined} className="text-center type-caption-s text-muted">
-            {checkout.error?.detail ?? 'You pay on the LiqPay page, card details never reach ApexPulse.'}
+            {checkout.error?.detail ?? 'You pay on the Stripe page, card details never reach ApexPulse.'}
           </p>
         </div>
       </div>

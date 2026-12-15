@@ -1,4 +1,5 @@
 from rest_framework import status, viewsets
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -36,7 +37,7 @@ class PaymentView(viewsets.ViewSet):
         return Response({"order_id": payment.order_id, "checkout": form}, status=status.HTTP_201_CREATED)
 
     def webhook(self, request):
-        SubscriptionService().handle_webhook(request.data.get("data", ""), request.data.get("signature", ""))
+        SubscriptionService().handle_webhook(request.body, request.META.get("HTTP_STRIPE_SIGNATURE", ""))
         return Response(status=status.HTTP_200_OK)
 
     def subscription(self, request):
@@ -57,6 +58,12 @@ class PaymentView(viewsets.ViewSet):
         else:
             subscription = service.current(request.user)
         return Response(SubscriptionSerializer(subscription).data)
+
+    def check(self, request):
+        payment = SubscriptionService().check(request.user, str(request.data.get("order_id", "")))
+        if payment is None:
+            raise NotFound()
+        return Response(PaymentSerializer(payment).data)
 
     def payments(self, request):
         payments = request.user.payments.exclude(status__in=[Payment.Status.CREATED, Payment.Status.EXPIRED])

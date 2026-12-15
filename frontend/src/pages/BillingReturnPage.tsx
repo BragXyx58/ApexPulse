@@ -37,8 +37,8 @@ export default function BillingReturnPage() {
     const check = async () => {
       attempts += 1
       const payments = await api
-        .get<Payment[]>('/billing/payments/')
-        .then(({ data }) => data.filter((payment) => payment.order_id === order))
+        .post<Payment>('/billing/payments/check/', { order_id: order })
+        .then(({ data }) => [data])
         .catch(() => [])
       if (stopped) {
         return
@@ -80,13 +80,13 @@ export default function BillingReturnPage() {
   const screens: Record<State, { icon: ReactNode; title: string; text: string; actions?: ReactNode }> = {
     waiting: {
       icon: <span className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" />,
-      title: 'Waiting for LiqPay',
-      text: 'Premium switches on as soon as LiqPay confirms the payment. It usually takes a few seconds.',
+      title: 'Waiting for Stripe',
+      text: 'Premium switches on as soon as Stripe confirms the payment. It usually takes a few seconds.',
     },
     slow: {
       icon: <span className="size-5 rounded-full border-2 border-current border-t-transparent" />,
-      title: "LiqPay hasn't confirmed yet",
-      text: 'The payment may still be processing. Premium turns on by itself once LiqPay confirms it, you can leave this page.',
+      title: "Stripe hasn't confirmed yet",
+      text: 'The payment may still be processing. Premium turns on by itself once Stripe confirms it, you can leave this page.',
       actions: (
         <>
           <Button variant="accent" size="xl" onClick={again}>
@@ -119,11 +119,11 @@ export default function BillingReturnPage() {
       icon: <Icon name="close" size={22} />,
       title: "The payment didn't go through",
       text:
-        checkout.error?.detail ?? 'LiqPay declined the payment and no money was taken. Try again or use another card.',
+        checkout.error?.detail ?? 'Stripe declined the payment and no money was taken. Try again or use another card.',
       actions: (
         <>
           <Button variant="accent" size="xl" onClick={checkout.start} disabled={checkout.pending}>
-            {checkout.pending ? 'Opening LiqPay…' : 'Try again'}
+            {checkout.pending ? 'Opening Stripe…' : 'Try again'}
           </Button>
           <ButtonLink to="/pricing" variant="secondary" size="xl">
             Back to plans
