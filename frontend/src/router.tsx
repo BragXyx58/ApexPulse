@@ -13,6 +13,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import PricingPage from './pages/PricingPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ResultsPage from './pages/ResultsPage'
+import RivalryPage from './pages/RivalryPage'
 import SearchPage from './pages/SearchPage'
 import SettingsPage from './pages/SettingsPage'
 import SignInPage from './pages/SignInPage'
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
       { path: 'teams/:id', element: <TeamPage /> },
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'analytics/:id', element: <AnalyticsPage /> },
+      { path: 'rivalry', element: <RivalryPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'pricing', element: <PricingPage /> },
       {

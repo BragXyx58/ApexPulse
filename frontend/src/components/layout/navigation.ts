@@ -1,6 +1,6 @@
 import type { IconName } from '../ui/Icon'
 
-export type NavLinkItem = { to: string; label: string; premium?: boolean }
+export type NavLinkItem = { to: string; label: string; premium?: boolean; premiumOnly?: boolean }
 
 export const guestNav: NavLinkItem[] = [
   { to: '/calendar', label: 'Calendar' },
@@ -13,6 +13,7 @@ export const memberNav: NavLinkItem[] = [
   { to: '/standings', label: 'Standings' },
   { to: '/analytics', label: 'Analytics', premium: true },
   { to: '/rivalry', label: 'Rivalry', premium: true },
+  { to: '/', label: 'Dashboard', premiumOnly: true },
 ]
 
 export const tabs: { to: string; label: string; icon: IconName }[] = [

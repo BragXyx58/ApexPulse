@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { cx } from '../../lib/cx'
+import { displayName } from '../../lib/user'
 import Icon from '../ui/Icon'
 import Logo from '../ui/Logo'
 
@@ -33,7 +34,7 @@ export default function MobileHeader({ overlay = false }: Props) {
               overlay ? 'bg-white/14' : 'border border-line bg-surface-2',
             )}
           >
-            {user.email.charAt(0)}
+            {displayName(user).charAt(0)}
           </Link>
         </div>
       ) : (

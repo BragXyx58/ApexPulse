@@ -1,9 +1,17 @@
+import { useState } from 'react'
+import { api, apiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
+import { useApi } from '../../hooks/useApi'
+import { cx } from '../../lib/cx'
+import { teamName } from '../../lib/f1'
 import { useTheme } from '../../theme/useTheme'
+import type { ConstructorBrief, ConstructorsResponse, User } from '../../types/api'
 import { ButtonLink } from '../ui/Button'
 import Card from '../ui/Card'
 import Icon from '../ui/Icon'
 import SegmentedControl from '../ui/SegmentedControl'
+
+const DEFAULT_COLOUR = '#ff4d1f'
 
 const teamColours = [
   '#27f4d2',
@@ -17,8 +25,101 @@ const teamColours = [
   '#1868db',
   '#229971',
   '#9c9fa2',
-  '#ff4d1f',
+  DEFAULT_COLOUR,
 ]
+
+function Swatch({
+  colour,
+  label,
+  active,
+  disabled,
+  onClick,
+}: {
+  colour: string
+  label: string
+  active: boolean
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cx(
+        'size-9 rounded-full transition disabled:cursor-wait',
+        active ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface' : 'hover:scale-105',
+      )}
+      style={{ backgroundColor: colour }}
+    />
+  )
+}
+
+function TeamPicker() {
+  const { user, setUser } = useAuth()
+  const { data } = useApi<ConstructorsResponse>('/f1/constructors/')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const current = user?.theme ?? null
+  const teams = data?.constructors.map((row) => row.constructor).filter((team) => team.color) ?? []
+
+  const choose = async (team: ConstructorBrief | null) => {
+    if (pending || team?.id === current?.id) {
+      return
+    }
+    setPending(true)
+    setError('')
+    try {
+      const response = await api.patch<User>('/me/', { theme: team?.id ?? null })
+      setUser(response.data)
+    } catch (err) {
+      setError(apiError(err).detail)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span className="type-caption text-muted">Team colours</span>
+      {data ? (
+        <div role="radiogroup" aria-label="Team colours" className="grid grid-cols-6 justify-items-start gap-3">
+          {teams.map((team) => (
+            <Swatch
+              key={team.id}
+              colour={team.color}
+              label={teamName(team)}
+              active={current?.id === team.id}
+              disabled={pending}
+              onClick={() => choose(team)}
+            />
+          ))}
+          <Swatch
+            colour={DEFAULT_COLOUR}
+            label="ApexPulse orange"
+            active={!current}
+            disabled={pending}
+            onClick={() => choose(null)}
+          />
+        </div>
+      ) : (
+        <p className="type-caption text-muted">Loading the teams…</p>
+      )}
+      <span className="type-caption-s text-muted">
+        Selected <b className="type-caption-s-bold text-fg">{current ? teamName(current) : 'ApexPulse orange'}</b>
+      </span>
+      {error && (
+        <p role="alert" className="type-caption text-accent-text">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
 
 export default function ThemeCard() {
   const { user } = useAuth()
@@ -37,7 +138,9 @@ export default function ThemeCard() {
         value={theme}
         onChange={setTheme}
       />
-      {!user?.is_premium && (
+      {user?.is_premium ? (
+        <TeamPicker />
+      ) : (
         <div className="flex flex-col gap-2.5">
           <span className="type-caption text-muted">Team colours</span>
           <div className="relative">

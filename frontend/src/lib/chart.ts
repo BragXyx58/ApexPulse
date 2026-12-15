@@ -1,4 +1,7 @@
 import {
+  BarController,
+  BarElement,
+  CategoryScale,
   Chart,
   Filler,
   LinearScale,
@@ -9,7 +12,17 @@ import {
   type Plugin,
 } from 'chart.js'
 
-Chart.register(LineController, LineElement, PointElement, LinearScale, Tooltip, Filler)
+Chart.register(
+  LineController,
+  LineElement,
+  PointElement,
+  LinearScale,
+  Tooltip,
+  Filler,
+  BarController,
+  BarElement,
+  CategoryScale,
+)
 
 export const MONO = "'JetBrains Mono', ui-monospace, monospace"
 

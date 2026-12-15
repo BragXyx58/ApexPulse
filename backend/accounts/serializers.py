@@ -78,6 +78,7 @@ class RegisterSerializer(serializers.Serializer):
 class MeSerializer(serializers.ModelSerializer):
     timezone = serializers.CharField(validators=[validate_timezone])
     is_premium = serializers.SerializerMethodField()
+    name = serializers.CharField(source="first_name", max_length=40, allow_blank=True, required=False)
     theme = serializers.SlugRelatedField(
         source="theme_constructor",
         slug_field="jolpica_id",
@@ -88,7 +89,7 @@ class MeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "email", "timezone", "consent_at", "date_joined", "is_premium", "theme"]
+        fields = ["id", "email", "name", "timezone", "consent_at", "date_joined", "is_premium", "theme"]
         read_only_fields = ["id", "email", "consent_at", "date_joined"]
 
     def get_is_premium(self, user):

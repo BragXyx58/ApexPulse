@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { cx } from '../../lib/cx'
+import { displayName } from '../../lib/user'
 import { useTheme } from '../../theme/useTheme'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
@@ -14,7 +15,7 @@ export default function Header() {
   const { user } = useAuth()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
-  const items = user ? memberNav : guestNav
+  const items = user ? memberNav.filter((item) => user.is_premium || !item.premiumOnly) : guestNav
 
   return (
     <header className="sticky top-0 z-40 hidden border-b border-line-glass bg-glass backdrop-blur-[18px] lg:block">
@@ -25,6 +26,7 @@ export default function Header() {
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.to === '/'}
               className={({ isActive }) =>
                 cx(
                   'inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 transition',
@@ -46,7 +48,7 @@ export default function Header() {
               onClick={toggle}
             />
             <Link to="/settings" aria-label="Profile and settings" className="rounded-full">
-              <Avatar email={user.email} premium={user.is_premium} />
+              <Avatar name={displayName(user)} premium={user.is_premium} />
             </Link>
           </div>
         ) : (

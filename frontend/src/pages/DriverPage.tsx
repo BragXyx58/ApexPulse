@@ -1,5 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import DriverProgress from '../components/f1/DriverProgress'
+import DriverProgressLocked from '../components/f1/DriverProgressLocked'
 import FavouriteButton from '../components/f1/FavouriteButton'
 import MembersOnly from '../components/f1/MembersOnly'
 import ProfileHero from '../components/f1/ProfileHero'
@@ -20,10 +22,10 @@ export default function DriverPage() {
   if (!user) {
     return <MembersOnly title="Driver" />
   }
-  return <Driver id={id ?? ''} />
+  return <Driver id={id ?? ''} premium={user.is_premium} />
 }
 
-function Driver({ id }: { id: string }) {
+function Driver({ id, premium }: { id: string; premium: boolean }) {
   const { data, error } = useApi<DriverData>(`/f1/drivers/${id}/`)
 
   if (error) {
@@ -74,6 +76,12 @@ function Driver({ id }: { id: string }) {
         <StatTile label="Races" value={String(stats.races)} />
         <StatTile label="Retirements" value={String(stats.dnfs)} />
       </div>
+
+      {premium ? (
+        <DriverProgress id={driver.id} season={data.season} color={color} />
+      ) : (
+        <DriverProgressLocked color={color} />
+      )}
 
       <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-surface p-3.5 lg:p-[22px]">
         <div className="flex items-baseline justify-between px-1.5">

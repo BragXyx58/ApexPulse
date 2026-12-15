@@ -7,6 +7,7 @@ import FavoritesCard from '../components/settings/FavoritesCard'
 import PasswordCard from '../components/settings/PasswordCard'
 import PremiumCard from '../components/settings/PremiumCard'
 import SubscriptionCard from '../components/settings/SubscriptionCard'
+import TeamFavouritesCard from '../components/settings/TeamFavouritesCard'
 import ThemeCard from '../components/settings/ThemeCard'
 import TimezoneCard from '../components/settings/TimezoneCard'
 import { cx } from '../lib/cx'
@@ -26,6 +27,7 @@ export default function SettingsPage() {
           <AccountCard />
           <TimezoneCard user={user} />
           <FavoritesCard />
+          <TeamFavouritesCard />
           <ThemeCard />
         </div>
         <div className="flex flex-col gap-5">

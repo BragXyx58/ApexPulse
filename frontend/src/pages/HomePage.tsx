@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../auth/useAuth'
+import Dashboard from '../components/dashboard/Dashboard'
+import ProfileBanner from '../components/dashboard/ProfileBanner'
 import ChampionBanner from '../components/f1/ChampionBanner'
 import LockedPreview from '../components/f1/LockedPreview'
 import DriversCard from '../components/home/DriversCard'
@@ -22,6 +24,24 @@ import { upcomingSessions } from '../lib/sessions'
 const AHEAD_DAYS = 180
 
 export default function HomePage() {
+  const { user } = useAuth()
+
+  if (user?.is_premium) {
+    return (
+      <>
+        <div className="lg:mx-auto lg:w-full lg:max-w-[1280px] lg:px-8 lg:pt-7">
+          <ProfileBanner />
+        </div>
+        <div className={cx(pageWidth, 'pt-5 pb-16 lg:pt-7')}>
+          <Dashboard />
+        </div>
+      </>
+    )
+  }
+  return <Overview />
+}
+
+function Overview() {
   const { user } = useAuth()
   const timeZone = useTimezone()
   const now = useNow()

@@ -1,8 +1,8 @@
 import { cx } from '../../lib/cx'
 
-type Props = { email: string; premium?: boolean; className?: string }
+type Props = { name: string; premium?: boolean; className?: string }
 
-export default function Avatar({ email, premium, className }: Props) {
+export default function Avatar({ name, premium, className }: Props) {
   return (
     <span
       className={cx(
@@ -11,7 +11,7 @@ export default function Avatar({ email, premium, className }: Props) {
         className,
       )}
     >
-      {email.charAt(0)}
+      {name.charAt(0)}
     </span>
   )
 }

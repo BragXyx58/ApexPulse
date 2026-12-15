@@ -42,7 +42,7 @@ class UserAdmin(DjangoUserAdmin):
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Profile", {"fields": ("timezone", "theme_constructor", "ics_token", "consent_at")}),
+        ("Profile", {"fields": ("first_name", "timezone", "theme_constructor", "ics_token", "consent_at")}),
         ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )

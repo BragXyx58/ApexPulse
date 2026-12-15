@@ -12,13 +12,13 @@ export default function Stripes({
   viewBox,
   stripes,
   preserve = 'xMaxYMin slice',
-  color = '#ff4d1f',
+  color = 'var(--team, #ff4d1f)',
   className,
 }: Props) {
   return (
     <svg viewBox={viewBox} preserveAspectRatio={preserve} aria-hidden="true" className={cx('absolute', className)}>
       {stripes.map((stripe) => (
-        <path key={stripe.d} d={stripe.d} fill={color} opacity={stripe.opacity} />
+        <path key={stripe.d} d={stripe.d} style={{ fill: color }} opacity={stripe.opacity} />
       ))}
     </svg>
   )

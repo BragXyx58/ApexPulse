@@ -17,6 +17,12 @@
         const saved = localStorage.getItem('apexpulse-theme')
         const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        const [team, color, on] = (localStorage.getItem('apexpulse-team') || '').split(' ')
+        if (team && color && on) {
+          document.documentElement.style.setProperty('--team', color)
+          document.documentElement.style.setProperty('--team-auto-on', on)
+          document.documentElement.dataset.team = team
+        }
       } catch {
         document.documentElement.dataset.theme = 'light'
       }

@@ -45,6 +45,84 @@
   color-scheme: dark;
 }
 
+[data-team] {
+  --bg-tint: color-mix(in srgb, var(--team) 12%, transparent);
+  --accent: var(--team);
+  --accent-text: var(--team-text-light, color-mix(in oklab, var(--team) 78%, black));
+  --on-accent: var(--team-on, var(--team-auto-on));
+}
+
+[data-theme="dark"][data-team] {
+  --bg-tint: color-mix(in srgb, var(--team) 16%, transparent);
+  --accent-text: var(--team-text-dark, color-mix(in oklab, var(--team) 70%, white));
+}
+
+[data-team="mercedes"] {
+  --team-on: #00211c;
+  --team-text-light: #00745f;
+  --team-text-dark: #2fe6c8;
+}
+
+[data-team="ferrari"] {
+  --team-on: #ffffff;
+  --team-text-light: #c0001f;
+  --team-text-dark: #ff6b7a;
+}
+
+[data-team="red_bull"] {
+  --team-on: #06102a;
+  --team-text-light: #2c5fb0;
+  --team-text-dark: #8ab4f5;
+}
+
+[data-team="mclaren"] {
+  --team-on: #1a0d00;
+  --team-text-light: #a84f00;
+  --team-text-dark: #ff9a3c;
+}
+
+[data-team="rb"] {
+  --team-on: #071433;
+  --team-text-light: #2f5bd0;
+  --team-text-dark: #9dbbff;
+}
+
+[data-team="alpine"] {
+  --team-on: #001826;
+  --team-text-light: #00699a;
+  --team-text-dark: #4cc3ff;
+}
+
+[data-team="haas"] {
+  --team-on: #111317;
+  --team-text-light: #5c6066;
+  --team-text-dark: #c4c7cb;
+}
+
+[data-team="audi"] {
+  --team-on: #1c0005;
+  --team-text-light: #c10424;
+  --team-text-dark: #ff6b7f;
+}
+
+[data-team="williams"] {
+  --team-on: #ffffff;
+  --team-text-light: #1257b0;
+  --team-text-dark: #7aaef5;
+}
+
+[data-team="aston_martin"] {
+  --team-on: #03140e;
+  --team-text-light: #18734f;
+  --team-text-dark: #4fc79a;
+}
+
+[data-team="cadillac"] {
+  --team-on: #111317;
+  --team-text-light: #5a5a5a;
+  --team-text-dark: #c2c2c2;
+}
+
 @theme inline {
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Unbounded", "Onest", ui-sans-serif, sans-serif;

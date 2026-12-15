@@ -1,10 +1,12 @@
 export type User = {
   id: number
   email: string
+  name: string
   timezone: string
   consent_at: string | null
   date_joined: string
   is_premium: boolean
+  theme: ConstructorBrief | null
 }
 
 export type Tokens = {
@@ -337,4 +339,84 @@ export type Payment = {
   status: 'PROCESSING' | 'SUCCESS' | 'FAILURE'
   created_at: string
   paid_at: string | null
+}
+
+export type DriverRow = {
+  driver: DriverBrief
+  constructor: ConstructorBrief | null
+  position: number | null
+  points: number
+  favourite: boolean
+}
+
+export type DriversResponse = { season: number; drivers: DriverRow[] }
+
+export type ConstructorRow = {
+  constructor: ConstructorBrief
+  position: number | null
+  points: number
+  drivers: DriverBrief[]
+  favourite: boolean
+}
+
+export type ConstructorsResponse = { season: number; constructors: ConstructorRow[] }
+
+export type HeadToHead = {
+  points: [number, number]
+  wins: [number, number]
+  qualifying: [number, number]
+  finish: [number, number]
+}
+
+export type RivalrySide = {
+  driver?: DriverBrief
+  constructor: ConstructorBrief | null
+  position: number | null
+  points: number
+}
+
+export type Rivalry = {
+  kind: 'drivers' | 'teams'
+  season: number
+  rounds: { from: number; to: number } | null
+  head_to_head: HeadToHead
+  by_round: { round: number; event: { id: number; name: string }; a: number; b: number; gap: number; total: number }[]
+  a: RivalrySide
+  b: RivalrySide
+  suggestions?: { teammate: DriverBrief | null; leader: DriverBrief | null }
+}
+
+export type DashboardKind = 'NEXT_SESSION' | 'LATEST_REPORT' | 'FAV_DRIVERS' | 'RIVALRY'
+
+export type FavouriteDriverBlock = {
+  driver: DriverBrief
+  constructor: ConstructorBrief | null
+  position: number | null
+  points: number
+  last_race: { event: EventBrief; position: number | null; position_text: string } | null
+  progress: { round: number; total: number }[]
+}
+
+export type DashboardData = {
+  NEXT_SESSION: { series: Series; event: EventBrief; session: EventSession } | null
+  LATEST_REPORT: { event: EventBrief; pdf_url: string | null } | null
+  FAV_DRIVERS: { season: number; drivers: FavouriteDriverBlock[] } | null
+  RIVALRY: Omit<Rivalry, 'by_round' | 'suggestions'> | null
+}
+
+export type DashboardBlock = {
+  [K in DashboardKind]: { kind: K; is_visible: boolean; data: DashboardData[K] }
+}[DashboardKind]
+
+export type DriverStats = {
+  season: number
+  driver: DriverBrief
+  stats: DriverPage['stats']
+  progress: { round: number; event: { id: number; name: string }; points: number; total: number; position: number }[]
+  career: {
+    seasons: number
+    wins: number
+    titles: number
+    by_season: { season: number; team: string; position: number | null; points: number; wins: number }[]
+  }
 }

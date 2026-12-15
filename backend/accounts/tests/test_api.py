@@ -230,6 +230,16 @@ class MeTests(ApiTestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.timezone, "America/New_York")
 
+    def test_change_name(self):
+        response = self.client.patch("/api/me/", {"name": "  Ryiner "})
+        self.assertEqual(response.data["name"], "Ryiner")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Ryiner")
+
+    def test_name_is_short(self):
+        response = self.client.patch("/api/me/", {"name": "R" * 41})
+        self.assertEqual(response.status_code, 400)
+
     def test_email_is_read_only(self):
         self.client.patch("/api/me/", {"email": "new@example.com"})
         self.user.refresh_from_db()
