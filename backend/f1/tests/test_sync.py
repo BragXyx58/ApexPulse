@@ -178,6 +178,23 @@ class ResultsSyncTests(TestCase):
         season = DriverSeason.objects.get(driver__code="ANT", season=2026)
         self.assertEqual((season.team_name, season.position, season.points), ("Mercedes", 1, Decimal("380")))
 
+    def test_older_round_keeps_career_row(self):
+        self.sync()
+        later = Event.objects.create(
+            series=self.event.series,
+            season=2026,
+            round=self.event.round + 1,
+            name="Brazilian Grand Prix",
+            start_date=date(2026, 11, 8),
+            end_date=date(2026, 11, 8),
+        )
+        antonelli = Driver.objects.get(code="ANT")
+        DriverStanding.objects.create(event=later, driver=antonelli, position=1, points=Decimal("405"), wins=10)
+        DriverSeason.objects.filter(driver=antonelli, season=2026).update(points=Decimal("405"), wins=10)
+        self.sync()
+        season = DriverSeason.objects.get(driver=antonelli, season=2026)
+        self.assertEqual((season.points, season.wins), (Decimal("405"), 10))
+
     def test_openf1_keys_linked(self):
         self.sync()
         keys = dict(self.event.sessions.values_list("type", "openf1_session_key"))

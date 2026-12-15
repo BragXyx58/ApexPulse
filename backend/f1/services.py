@@ -230,6 +230,9 @@ class F1ResultsSyncService:
     @transaction.atomic
     def _upsert_standings(self, event, rows):
         created = updated = 0
+        later = DriverStanding.objects.filter(
+            event__series=event.series, event__season=event.season, event__round__gt=event.round
+        ).exists()
         for row in rows:
             if not row.get("position"):
                 continue
@@ -244,7 +247,7 @@ class F1ResultsSyncService:
                 season, season_new = DriverSeason.objects.get_or_create(
                     driver=driver, season=event.season, defaults=self._season_values(row)
                 )
-                if not season_new and apply(season, self._season_values(row)):
+                if not season_new and not later and apply(season, self._season_values(row)):
                     season.save()
             else:
                 constructor = self._constructor(row["Constructor"])
