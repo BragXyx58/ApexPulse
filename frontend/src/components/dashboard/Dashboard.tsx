@@ -114,7 +114,7 @@ export default function Dashboard() {
       {!blocks ? (
         <p className="py-10 type-body text-muted">{error || 'Loading your dashboard…'}</p>
       ) : visible.length ? (
-        <div className="grid items-start gap-4 lg:grid-flow-row-dense lg:grid-cols-[405fr_791fr] lg:items-stretch lg:gap-5">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-flow-row-dense lg:grid-cols-[405fr_791fr] lg:items-stretch lg:gap-5">
           {visible.map((block) => (
             <div key={block.kind} className={cx('flex flex-col [&>section]:flex-1', placement(block, visible))}>
               <Block
