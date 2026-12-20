@@ -1,0 +1,20 @@
+[run]
+source =
+    accounts
+    analytics
+    billing
+    config
+    f1
+    reports
+    schedule
+omit =
+    */migrations/*
+    */tests/*
+    */tests.py
+    */test_*.py
+    config/asgi.py
+    config/wsgi.py
+
+[report]
+skip_covered = True
+sort = Cover

@@ -18,6 +18,7 @@ from schedule.models import Series
 
 from .models import Payment, Plan, Subscription
 from .services import SubscriptionService, add_month
+from .tasks import expire_subscriptions
 
 User = get_user_model()
 
@@ -525,6 +526,10 @@ class ExpireTests(TestCase):
             mono_id=mono_id,
             next_charge_at=self.now + timedelta(hours=hours),
         )
+
+    def test_task_says_what_it_did(self):
+        self.subscription(Subscription.Status.ACTIVE, -30)
+        self.assertEqual(expire_subscriptions(), "past due 1, expired 0")
 
     def test_statuses(self):
         waiting = self.subscription(Subscription.Status.ACTIVE, -12)

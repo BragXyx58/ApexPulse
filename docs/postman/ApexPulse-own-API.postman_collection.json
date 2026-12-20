@@ -119,9 +119,9 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-              "const data = pm.response.json();",
-              "pm.test(\"email saved in lower case\", () => pm.expect(data.user.email).to.eql(pm.collectionVariables.get(\"email\").toLowerCase()));",
-              "pm.collectionVariables.set(\"access\", data.access);"
+              "const auth = pm.response.json();",
+              "pm.test(\"email saved in lower case\", () => pm.expect(auth.user.email).to.eql(pm.collectionVariables.get(\"email\").toLowerCase()));",
+              "pm.collectionVariables.set(\"access\", auth.access);"
             ]
           }
         }
@@ -484,10 +484,10 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-              "const data = pm.response.json();",
-              "pm.test(\"has standings\", () => pm.expect(data.standings.length).to.be.above(0));",
-              "pm.test(\"has champion field\", () => pm.expect(data).to.have.property(\"champion\"));",
-              "pm.collectionVariables.set(\"f1_event_id\", data.event.id);"
+              "const table = pm.response.json();",
+              "pm.test(\"has standings\", () => pm.expect(table.standings.length).to.be.above(0));",
+              "pm.test(\"has champion field\", () => pm.expect(table).to.have.property(\"champion\"));",
+              "pm.collectionVariables.set(\"f1_event_id\", table.event.id);"
             ]
           }
         }
@@ -676,10 +676,10 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-              "const data = pm.response.json();",
-              "pm.test(\"race by default\", () => pm.expect(data.session.type).to.eql(\"RACE\"));",
-              "pm.test(\"one fastest lap\", () => pm.expect(data.results.filter(r => r.fastest_lap).length).to.eql(1));",
-              "pm.collectionVariables.set(\"race_session_id\", data.session.id);"
+              "const race = pm.response.json();",
+              "pm.test(\"race by default\", () => pm.expect(race.session.type).to.eql(\"RACE\"));",
+              "pm.test(\"one fastest lap\", () => pm.expect(race.results.filter(r => r.fastest_lap).length).to.eql(1));",
+              "pm.collectionVariables.set(\"race_session_id\", race.session.id);"
             ]
           }
         }

@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
@@ -196,6 +196,16 @@ class ReportTaskTests(TestCase):
     def test_command(self):
         call_command("build_reports", event=self.event.pk, stdout=io.StringIO())
         self.assertTrue(RaceReport.objects.filter(event=self.event).exists())
+
+    def test_command_unknown_event(self):
+        with self.assertRaises(CommandError):
+            call_command("build_reports", event=999999, stdout=io.StringIO())
+
+    def test_command_goes_on_after_a_failure(self):
+        errors = io.StringIO()
+        with mock.patch.object(ReportService, "generate", side_effect=ReportError("No race results yet.")):
+            call_command("build_reports", stdout=io.StringIO(), stderr=errors)
+        self.assertIn("No race results yet.", errors.getvalue())
 
 
 @override_settings(REPORTS_ROOT=PRIVATE, CACHES=LOCAL_CACHE)

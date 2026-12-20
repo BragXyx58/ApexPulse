@@ -6,6 +6,8 @@ db.sqlite3
 media/
 private/
 staticfiles/
+.coverage
+htmlcov/
 
 # Node
 node_modules/

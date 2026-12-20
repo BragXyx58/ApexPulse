@@ -10,6 +10,7 @@ from rest_framework.test import APITestCase
 from accounts.models import FavoriteSeries
 from billing.models import Plan, Subscription
 from f1.models import Constructor, Driver
+from schedule.ics import fold
 from schedule.models import Circuit, Event, Series, Session
 from schedule.views import IcsFeedThrottle
 
@@ -246,6 +247,14 @@ class IcsFeedTests(ApiTestCase):
     def test_lines_are_folded(self):
         for line in self.feed().content.split(b"\r\n"):
             self.assertLessEqual(len(line), 75)
+
+    def test_long_lines_are_folded_by_bytes(self):
+        line = "SUMMARY:" + "Гран-прі Мехіко · " * 6
+        folded = fold(line)
+        parts = folded.split("\r\n")
+        self.assertGreater(len(parts), 1)
+        self.assertTrue(all(len(part.encode()) <= 75 for part in parts))
+        self.assertEqual(folded.replace("\r\n ", ""), line)
 
     def test_unknown_token(self):
         response = self.client.get("/api/ics/00000000-0000-0000-0000-000000000000.ics")
