@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, type RouteObject } from 'react-router-dom'
 import GuestOnly from './auth/GuestOnly'
 import RequireAuth from './auth/RequireAuth'
 import AppLayout from './components/layout/AppLayout'
@@ -23,7 +23,7 @@ import SignUpPage from './pages/SignUpPage'
 import StandingsPage from './pages/StandingsPage'
 import TeamPage from './pages/TeamPage'
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     path: 'sign-in',
     element: (
@@ -82,4 +82,6 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)
