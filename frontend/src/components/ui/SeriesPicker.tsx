@@ -51,6 +51,7 @@ export default function SeriesPicker({
               label={shortName(item)}
               color={item.color}
               state={picked ? 'picked' : 'selected'}
+              aria-pressed={picked}
               disabled={!picked && full}
               onClick={() => toggle(item.code)}
               className="h-11 disabled:cursor-not-allowed disabled:opacity-50 lg:h-9"
