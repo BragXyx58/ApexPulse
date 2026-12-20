@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { cx } from '../../lib/cx'
+import { legalPages } from '../../lib/legal'
 import Logo from '../ui/Logo'
 import { pageWidth } from './page'
 
@@ -66,7 +67,19 @@ export default function Footer() {
           ))}
         </div>
       </div>
-      <div className={cx(pageWidth, 'border-t border-line-footer pt-[18px] pb-7')}>
+      <div
+        className={cx(
+          pageWidth,
+          'flex flex-col gap-3 border-t border-line-footer pt-[18px] pb-7 lg:flex-row-reverse lg:items-center lg:justify-between',
+        )}
+      >
+        <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2 lg:gap-x-6">
+          {legalPages.map((page) => (
+            <Link key={page.to} to={page.to} className="type-caption text-footer-muted transition hover:text-fg">
+              {page.title}
+            </Link>
+          ))}
+        </nav>
         <p className="type-caption text-footer-muted">© {new Date().getFullYear()} ApexPulse</p>
       </div>
     </footer>

@@ -119,7 +119,15 @@ export default function SignUpPage() {
           error={fieldError(error, 'consent')}
           className="pt-1"
         >
-          I agree that ApexPulse stores my email, time zone and favourites.
+          I agree to the{' '}
+          <Link to="/terms" target="_blank" className="text-fg underline">
+            Terms of Service
+          </Link>{' '}
+          and{' '}
+          <Link to="/privacy" target="_blank" className="text-fg underline">
+            Privacy Policy
+          </Link>
+          .
         </Checkbox>
         {error && error.code !== 'invalid' && <p className="type-caption text-accent-text">{formError(error)}</p>}
         <Button type="submit" variant="accent" size="xl" block disabled={pending} className="mt-1 h-13 lg:h-12">

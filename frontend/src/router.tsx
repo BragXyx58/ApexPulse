@@ -9,6 +9,7 @@ import DriverPage from './pages/DriverPage'
 import EventPage from './pages/EventPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
+import LegalPage from './pages/LegalPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PricingPage from './pages/PricingPage'
 import ReportsPage from './pages/ReportsPage'
@@ -58,6 +59,10 @@ export const router = createBrowserRouter([
       { path: 'reports', element: <ReportsPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'pricing', element: <PricingPage /> },
+      { path: 'terms', element: <LegalPage page="terms" /> },
+      { path: 'privacy', element: <LegalPage page="privacy" /> },
+      { path: 'refunds', element: <LegalPage page="refunds" /> },
+      { path: 'contact', element: <LegalPage page="contact" /> },
       {
         path: 'billing/return',
         element: (
