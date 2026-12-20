@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -7,9 +9,11 @@ from django.utils.http import urlsafe_base64_encode
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from billing.services import SubscriptionService
-from config.exceptions import FavoriteSeriesLimit
+from config.exceptions import EmailUnavailable, FavoriteSeriesLimit
 
 from .models import FavoriteConstructor, FavoriteDriver, FavoriteSeries
+
+logger = logging.getLogger(__name__)
 
 
 def blacklist_all_tokens(user):
@@ -68,13 +72,17 @@ class PasswordResetService:
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
         link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
-        send_mail(
-            subject="Reset your ApexPulse password",
-            message=(
-                "Someone asked to reset the password for your ApexPulse account.\n\n"
-                f"To choose a new password, open this link:\n{link}\n\n"
-                "The link works once and expires in 3 days. If it wasn't you, just ignore this email."
-            ),
-            from_email=None,
-            recipient_list=[user.email],
-        )
+        try:
+            send_mail(
+                subject="Reset your ApexPulse password",
+                message=(
+                    "Someone asked to reset the password for your ApexPulse account.\n\n"
+                    f"To choose a new password, open this link:\n{link}\n\n"
+                    "The link works once and expires in 3 days. If it wasn't you, just ignore this email."
+                ),
+                from_email=None,
+                recipient_list=[user.email],
+            )
+        except OSError as exc:
+            logger.warning("Password reset email for %s failed: %s", user.pk, exc)
+            raise EmailUnavailable() from exc

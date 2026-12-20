@@ -37,6 +37,12 @@ class PaymentUnavailable(exceptions.APIException):
     default_code = "payment_unavailable"
 
 
+class EmailUnavailable(exceptions.APIException):
+    status_code = 503
+    default_detail = "We could not send the email right now. Try again in a few minutes."
+    default_code = "email_unavailable"
+
+
 class InvalidSignature(exceptions.APIException):
     status_code = 400
     default_detail = "Signature check failed."

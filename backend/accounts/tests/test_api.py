@@ -1,5 +1,7 @@
 import re
+import smtplib
 from datetime import timedelta
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -147,6 +149,14 @@ class PasswordTests(ApiTestCase):
         uid, token = self.reset_link()
         self.assertEqual(mail.outbox[0].to, ["max@example.com"])
         self.assertIn(f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}", mail.outbox[0].body)
+
+    def test_reset_when_mail_is_down(self):
+        error = smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
+        with mock.patch("accounts.services.send_mail", side_effect=error):
+            with self.assertLogs("accounts.services", "WARNING"):
+                response = self.client.post("/api/auth/password/reset/", {"email": "max@example.com"})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.data["code"], "email_unavailable")
 
     def test_reset_confirm(self):
         old = self.login(self.user)
