@@ -15,6 +15,9 @@ dist/
 
 # Env / IDE
 .env
+.env.*
+!.env.example
+*.dump
 .vscode/
 .idea/
 

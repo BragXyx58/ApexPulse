@@ -43,6 +43,46 @@ docker compose exec backend python manage.py createsuperuser
 | Админка | http://localhost:8000/admin/ |
 | PostgreSQL | localhost:5433 |
 
+## Прод-сборка
+
+`docker-compose.prod.yml` запускается отдельно от dev и со своими томами. Бэкенд работает на gunicorn, фронт
+собирается через `npm run build` и отдаётся nginx, он же проксирует `/api/` и `/admin/` и раздаёт статику Django.
+База и Redis наружу не открыты, PDF-отчёты лежат в отдельном томе и отдаются только через API.
+
+Настройки берутся из `.env.prod`. Его удобно сделать копией `.env` и поменять:
+
+| Переменная | Значение |
+|---|---|
+| `DJANGO_SECRET_KEY` | новый ключ, не тот, что в dev |
+| `DJANGO_DEBUG` | `False` |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` и домен, если есть |
+| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | `http://localhost:8080` или адрес домена |
+| `FRONTEND_URL`, `BACKEND_URL` | то же |
+| `DJANGO_SECURE_COOKIES` | `True`, когда сайт открыт по HTTPS |
+| `DRF_NUM_PROXIES` | `1` (nginx), с туннелем перед ним `2` |
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec backend python manage.py createsuperuser
+```
+
+Сайт откроется на http://localhost:8080, миграции и `collectstatic` выполняются при старте бэкенда. Celery beat в
+проде по умолчанию выключен, чтобы dev и прод одновременно не обращались к источникам данных. Включается так:
+
+```bash
+docker compose -f docker-compose.prod.yml --profile beat up -d
+```
+
+Данные можно перенести из dev, не обращаясь к источникам повторно:
+
+```bash
+docker compose exec db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/db'
+docker compose cp db:/tmp/db ./apexpulse.dump
+docker compose -f docker-compose.prod.yml cp ./apexpulse.dump db:/tmp/db
+docker compose -f docker-compose.prod.yml exec db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c -O /tmp/db'
+docker compose -f docker-compose.prod.yml cp backend/private/reports/. backend:/app/private/reports/
+```
+
 ## Данные
 
 Celery beat сам обновляет данные по расписанию: календарь каждой серии раз в сутки ночью, результаты и телеметрию

@@ -4,3 +4,6 @@ __pycache__/
 fastf1_cache/
 media/
 staticfiles/
+private/
+.coverage
+htmlcov/
