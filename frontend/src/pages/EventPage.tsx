@@ -10,6 +10,7 @@ import Icon from '../components/ui/Icon'
 import SeriesTag from '../components/ui/SeriesTag'
 import { useEvent } from '../hooks/useEvent'
 import { useNow } from '../hooks/useNow'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
 import { formatDateRange, formatSessionDay, formatTime } from '../lib/datetime'
@@ -27,7 +28,8 @@ export default function EventPage() {
   const { user } = useAuth()
   const timeZone = useTimezone()
   const now = useNow()
-  const { event, missing, loading } = useEvent(id)
+  const { event, missing, broken, loading } = useEvent(id)
+  usePageTitle(event?.name ?? 'Event')
 
   if (loading) {
     return <div className={cx(pageWidth, 'py-16 type-body text-muted')}>Loading the event…</div>
@@ -36,8 +38,12 @@ export default function EventPage() {
   if (missing || !event) {
     return (
       <section className={cx(pageWidth, 'flex flex-col items-start gap-4 py-24')}>
-        <h1 className="type-display-l">Event not found</h1>
-        <p className="type-body text-muted">It may have been removed from the calendar.</p>
+        <h1 className="type-display-l">{broken ? 'Event is not available' : 'Event not found'}</h1>
+        <p className="type-body text-muted">
+          {broken
+            ? 'The calendar could not be loaded. Try again in a moment.'
+            : 'It may have been removed from the calendar.'}
+        </p>
         <ButtonLink to="/calendar" variant="secondary">
           Open calendar
         </ButtonLink>
