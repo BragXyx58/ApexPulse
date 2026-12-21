@@ -5,6 +5,7 @@ import PlanCard from '../components/pricing/PlanCard'
 import PremiumPlan from '../components/pricing/PremiumPlan'
 import Button, { ButtonLink } from '../components/ui/Button'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 import { planPrice } from '../lib/plans'
 import type { Plan } from '../types/api'
@@ -29,6 +30,7 @@ export default function PricingPage() {
   const { user } = useAuth()
   const { data: plans } = useApi<Plan[]>('/plans/')
   const price = planPrice(plans?.find((plan) => plan.code === 'premium_monthly'))
+  usePageTitle('Pricing')
 
   return (
     <div className={cx(pageWidth, 'flex flex-col gap-8 pt-6 pb-16 lg:gap-12 lg:pt-14')}>

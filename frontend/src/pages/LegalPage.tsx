@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import { pageWidth } from '../components/layout/page'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 import { LEGAL_UPDATED, legalDocs, legalPages, SUPPORT_EMAIL, type LegalKey } from '../lib/legal'
 
@@ -57,6 +58,7 @@ function Contact() {
 
 export default function LegalPage({ page }: Props) {
   const doc = page === 'contact' ? null : legalDocs[page]
+  usePageTitle(doc ? doc.title : 'Contact')
 
   return (
     <section className={cx(pageWidth, 'pt-4 pb-16 lg:pt-14 lg:pb-28')}>

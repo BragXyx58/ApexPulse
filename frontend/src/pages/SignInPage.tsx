@@ -5,6 +5,7 @@ import { useAuth } from '../auth/useAuth'
 import AuthLayout from '../components/auth/AuthLayout'
 import Button from '../components/ui/Button'
 import TextField from '../components/ui/TextField'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { fieldError, formError } from '../lib/errors'
 import type { ApiError } from '../types/api'
 
@@ -14,6 +15,7 @@ export default function SignInPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<ApiError | null>(null)
   const [pending, setPending] = useState(false)
+  usePageTitle('Sign in')
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()

@@ -16,6 +16,7 @@ import Button, { ButtonLink } from '../components/ui/Button'
 import Icon from '../components/ui/Icon'
 import SegmentedControl from '../components/ui/SegmentedControl'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
 import { formatLongDate } from '../lib/datetime'
@@ -206,6 +207,7 @@ function SeasonEvents({ season }: { season: string }) {
 export default function ResultsPage() {
   const { id } = useParams()
   const { user } = useAuth()
+  usePageTitle(user && id ? null : 'Results')
 
   if (!user) {
     return <MembersOnly title="Results" />
@@ -223,6 +225,7 @@ function EventResults({ id }: { id: string }) {
   const { data, error, loading } = useApi<ResultsResponse>(`/f1/events/${id}/results/`, {
     session: params.get('session'),
   })
+  usePageTitle(data ? `${data.event.name} results` : 'Results')
   const session = data?.session ?? null
   const race = session ? isRace(session.type) : false
   const control = useApi<RaceControlResponse>(race ? `/f1/events/${id}/race-control/` : null, {

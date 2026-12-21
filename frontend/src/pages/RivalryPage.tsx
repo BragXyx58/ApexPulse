@@ -9,6 +9,7 @@ import RivalryHero, { type QuickPick } from '../components/rivalry/RivalryHero'
 import type { Option } from '../components/rivalry/RivalryPicker'
 import SegmentedControl from '../components/ui/SegmentedControl'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 import { formatPoints, fullName, teamName } from '../lib/f1'
 import { roundsLabel, sideCode, sideColors } from '../lib/rivalry'
@@ -36,6 +37,7 @@ function groupByTeam(rows: DriverRow[]) {
 
 export default function RivalryPage() {
   const { user } = useAuth()
+  usePageTitle('Rivalry')
 
   if (!user) {
     return <MembersOnly title="Rivalry" />

@@ -10,10 +10,12 @@ import SubscriptionCard from '../components/settings/SubscriptionCard'
 import TeamFavouritesCard from '../components/settings/TeamFavouritesCard'
 import ThemeCard from '../components/settings/ThemeCard'
 import TimezoneCard from '../components/settings/TimezoneCard'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 
 export default function SettingsPage() {
   const { user } = useAuth()
+  usePageTitle('Settings')
 
   if (!user) {
     return null

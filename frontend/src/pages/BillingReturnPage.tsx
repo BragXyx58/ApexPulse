@@ -6,6 +6,7 @@ import { pageWidth } from '../components/layout/page'
 import Button, { ButtonLink } from '../components/ui/Button'
 import Icon from '../components/ui/Icon'
 import { useCheckout } from '../hooks/useCheckout'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
 import { formatDate } from '../lib/datetime'
@@ -25,6 +26,7 @@ export default function BillingReturnPage() {
   const [state, setState] = useState<State>('waiting')
   const [nextCharge, setNextCharge] = useState<string | null>(null)
   const [round, setRound] = useState(0)
+  usePageTitle('Payment')
 
   useEffect(() => {
     if (!order) {

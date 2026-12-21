@@ -8,6 +8,7 @@ import StandingBars from '../components/f1/StandingBars'
 import StatTile from '../components/f1/StatTile'
 import { pageWidth } from '../components/layout/page'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 import { formatPoints, fullName, ordinal, teamName } from '../lib/f1'
 import type { ConstructorPage } from '../types/api'
@@ -15,6 +16,7 @@ import type { ConstructorPage } from '../types/api'
 export default function TeamPage() {
   const { user } = useAuth()
   const { id } = useParams()
+  usePageTitle(user ? null : 'Team')
   if (!user) {
     return <MembersOnly title="Team" />
   }
@@ -23,6 +25,7 @@ export default function TeamPage() {
 
 function Team({ id }: { id: string }) {
   const { data, error } = useApi<ConstructorPage>(`/f1/constructors/${id}/`)
+  usePageTitle(data ? teamName(data.constructor) : 'Team')
 
   if (error) {
     return <Missing title={error.code === 'not_found' ? 'Team not found' : 'Team page is not available'} />

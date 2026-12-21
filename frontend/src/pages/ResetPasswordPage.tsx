@@ -4,6 +4,7 @@ import { api, apiError } from '../api/client'
 import AuthLayout from '../components/auth/AuthLayout'
 import Button, { ButtonLink } from '../components/ui/Button'
 import TextField from '../components/ui/TextField'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { fieldError, formError, mismatchError } from '../lib/errors'
 import type { ApiError } from '../types/api'
 
@@ -16,6 +17,7 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [pending, setPending] = useState(false)
+  usePageTitle('Reset password')
   const linkError = !uid || !token ? 'The link is invalid or has expired.' : fieldError(error, 'token', 'uid')
 
   const submit = async (event: FormEvent) => {

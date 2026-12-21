@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { pageWidth } from '../components/layout/page'
 import CalendarView, { type CalendarMode } from '../components/schedule/CalendarView'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
 import { dayKey, monthKey, monthOf, type Month } from '../lib/datetime'
@@ -13,6 +14,7 @@ export default function CalendarPage() {
   const value = params.get('month')
   const month = value && MONTH.test(value) ? monthOf(value) : monthOf(dayKey(new Date(), timeZone))
   const mode: CalendarMode = params.get('view') === 'month' ? 'month' : 'list'
+  usePageTitle('Calendar')
 
   const update = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params)

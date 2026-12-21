@@ -8,6 +8,7 @@ import Checkbox from '../components/ui/Checkbox'
 import ComboboxField from '../components/ui/ComboboxField'
 import SeriesPicker from '../components/ui/SeriesPicker'
 import TextField from '../components/ui/TextField'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useSeries } from '../hooks/useSeries'
 import { fieldError, formError, mismatchError } from '../lib/errors'
 import { FREE_SERIES_LIMIT } from '../lib/series'
@@ -27,6 +28,7 @@ export default function SignUpPage() {
   const [consent, setConsent] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [pending, setPending] = useState(false)
+  usePageTitle('Create account')
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()

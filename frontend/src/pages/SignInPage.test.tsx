@@ -20,6 +20,7 @@ describe('Sign in', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/sign-in')
+    expect(document.title).toBe('Sign in · ApexPulse')
 
     await user.type(screen.getByLabelText('Email'), '  example1@gmail.com ')
     await user.type(screen.getByLabelText('Password'), 'Verstappen3!')
@@ -27,6 +28,7 @@ describe('Sign in', () => {
 
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/settings')
+    expect(document.title).toBe('Settings · ApexPulse')
     expect(sent).toEqual({ email: 'example1@gmail.com', password: 'Verstappen3!' })
     expect(getTokens()).toEqual(tokens)
     expect(screen.getByText(new RegExp(`${freeUser.email} · Free`))).toBeInTheDocument()

@@ -8,12 +8,14 @@ import TeamMark from '../components/f1/TeamMark'
 import TitleFightCard from '../components/f1/TitleFightCard'
 import { pageWidth } from '../components/layout/page'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 import { formatPoints, fullName, placeName, teamName } from '../lib/f1'
 import type { ConstructorStanding, DriverStanding, StandingsResponse } from '../types/api'
 
 export default function StandingsPage() {
   const { user } = useAuth()
+  usePageTitle('Standings')
   if (!user) {
     return <MembersOnly title="Standings" />
   }

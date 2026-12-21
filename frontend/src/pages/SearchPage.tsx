@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { pageWidth } from '../components/layout/page'
 import Icon from '../components/ui/Icon'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useSeries } from '../hooks/useSeries'
 import { cx } from '../lib/cx'
 import { formatShortRange } from '../lib/datetime'
@@ -24,6 +25,7 @@ export default function SearchPage() {
   const [state, setState] = useState<State | null>(null)
   const query = text.trim()
   const byCode = Object.fromEntries(series.map((item) => [item.code, item]))
+  usePageTitle('Search')
 
   useEffect(() => {
     if (query.length < MIN_LENGTH) {

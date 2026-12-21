@@ -15,6 +15,7 @@ import CalendarView, { type CalendarMode } from '../components/schedule/Calendar
 import { useCalendar } from '../hooks/useCalendar'
 import { useLatestRace } from '../hooks/useLatestRace'
 import { useNow } from '../hooks/useNow'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useSeries } from '../hooks/useSeries'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
@@ -25,6 +26,7 @@ const AHEAD_DAYS = 180
 
 export default function HomePage() {
   const { user } = useAuth()
+  usePageTitle('')
 
   if (user?.is_premium) {
     return (

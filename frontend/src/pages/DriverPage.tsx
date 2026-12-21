@@ -9,9 +9,10 @@ import { BackLink, Missing } from '../components/f1/ProfileParts'
 import StatTile from '../components/f1/StatTile'
 import { pageWidth } from '../components/layout/page'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 import { formatLongDate } from '../lib/datetime'
-import { formatPoints, ordinal, positionLabel, teamName } from '../lib/f1'
+import { formatPoints, fullName, ordinal, positionLabel, teamName } from '../lib/f1'
 import type { DriverPage as DriverData } from '../types/api'
 
 const page = cx(pageWidth, 'flex flex-col gap-5 pt-4 pb-16 lg:pt-7')
@@ -19,6 +20,7 @@ const page = cx(pageWidth, 'flex flex-col gap-5 pt-4 pb-16 lg:pt-7')
 export default function DriverPage() {
   const { user } = useAuth()
   const { id } = useParams()
+  usePageTitle(user ? null : 'Driver')
   if (!user) {
     return <MembersOnly title="Driver" />
   }
@@ -27,6 +29,7 @@ export default function DriverPage() {
 
 function Driver({ id, premium }: { id: string; premium: boolean }) {
   const { data, error } = useApi<DriverData>(`/f1/drivers/${id}/`)
+  usePageTitle(data ? fullName(data.driver) : 'Driver')
 
   if (error) {
     return <Missing title={error.code === 'not_found' ? 'Driver not found' : 'Driver page is not available'} />

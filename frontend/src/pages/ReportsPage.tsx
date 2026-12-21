@@ -7,6 +7,7 @@ import { pageWidth } from '../components/layout/page'
 import Icon from '../components/ui/Icon'
 import ReportSheet from '../components/reports/ReportSheet'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { cx } from '../lib/cx'
 import { formatLongDate } from '../lib/datetime'
 import { placeName } from '../lib/f1'
@@ -33,6 +34,7 @@ function Heading() {
 
 export default function ReportsPage() {
   const { user } = useAuth()
+  usePageTitle('Race reports')
 
   if (!user) {
     return <MembersOnly title="Race reports" />

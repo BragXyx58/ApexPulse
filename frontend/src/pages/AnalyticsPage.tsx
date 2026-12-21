@@ -19,6 +19,7 @@ import { pageWidth } from '../components/layout/page'
 import { ButtonLink } from '../components/ui/Button'
 import { useAnalytics } from '../hooks/useAnalytics'
 import { useApi } from '../hooks/useApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useTimezone } from '../hooks/useTimezone'
 import { cx } from '../lib/cx'
 import { formatLongDate } from '../lib/datetime'
@@ -38,6 +39,7 @@ const page = cx(pageWidth, 'flex flex-col gap-4 pt-5 pb-16 lg:gap-5 lg:pt-7')
 export default function AnalyticsPage() {
   const { user } = useAuth()
   const { id } = useParams()
+  usePageTitle(user?.is_premium ? null : 'Race analytics')
 
   if (!user) {
     return <MembersOnly title="Race analytics" />
@@ -55,6 +57,7 @@ export default function AnalyticsPage() {
 
 function Latest() {
   const { data, error } = useApi<StandingsResponse<DriverStanding>>('/f1/standings/drivers/')
+  usePageTitle('Race analytics')
   if (data?.event) {
     return <Navigate to={`/analytics/${data.event.id}`} replace />
   }
@@ -70,6 +73,7 @@ function EventAnalytics({ id }: { id: string }) {
   const [params] = useSearchParams()
   const [picked, setPicked] = useState<string[] | null>(null)
   const results = useApi<ResultsResponse>(`/f1/events/${id}/results/`, { session: params.get('session') ?? 'RACE' })
+  usePageTitle(results.data ? `${results.data.event.name} analytics` : 'Race analytics')
   const session = results.data?.session
   const missing = results.data?.telemetry === 'missing'
   const sid = session && isRace(session.type) && !missing ? session.id : null
