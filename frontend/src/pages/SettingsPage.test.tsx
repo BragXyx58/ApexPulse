@@ -76,4 +76,26 @@ describe('Settings', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('apexpulse-theme')).toBe('dark')
   })
+
+  it('adds the calendar feed to calendar apps in one click', async () => {
+    signInAs(freeUser)
+    renderApp('/settings')
+    const feed = await card('Calendar feed')
+    const google = await feed.findByRole('link', { name: 'Add to Google Calendar' })
+
+    expect(google).toHaveAttribute(
+      'href',
+      'https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Flocalhost%3A3000%2Fapi%2Fics%2Ffeed.ics',
+    )
+    expect(google).toHaveAttribute('target', '_blank')
+    expect(feed.getByRole('link', { name: 'Add to Apple Calendar' })).toHaveAttribute(
+      'href',
+      'webcal://localhost:3000/api/ics/feed.ics',
+    )
+    expect(feed.getByRole('link', { name: 'Add to Apple Calendar' })).not.toHaveAttribute('target')
+    expect(feed.getByRole('link', { name: 'Add to Outlook' })).toHaveAttribute(
+      'href',
+      'https://outlook.live.com/calendar/0/addfromweb?url=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fics%2Ffeed.ics&name=ApexPulse',
+    )
+  })
 })

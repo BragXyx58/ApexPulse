@@ -3,10 +3,22 @@ import { api, apiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import { formError } from '../../lib/errors'
 import type { ApiError } from '../../types/api'
-import Button from '../ui/Button'
+import Button, { ButtonAnchor } from '../ui/Button'
 import Card from '../ui/Card'
 
 type Link = { url: string }
+
+function calendarApps(url: string) {
+  const webcal = url.replace(/^https?:/, 'webcal:')
+  return [
+    { name: 'Google Calendar', href: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` },
+    { name: 'Apple Calendar', href: webcal },
+    {
+      name: 'Outlook',
+      href: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=ApexPulse`,
+    },
+  ]
+}
 
 export default function CalendarFeedCard() {
   const { user } = useAuth()
@@ -57,10 +69,28 @@ export default function CalendarFeedCard() {
   return (
     <Card
       title="Calendar feed"
-      description={`Subscribe to this link in Google Calendar, Apple Calendar or Outlook. It has the sessions of ${
+      description={`Add the sessions of ${
         user?.is_premium ? 'all your favourite series' : 'your first 3 favourite series'
-      } with a reminder 15 minutes before each one.`}
+      } to your calendar app, with a reminder 15 minutes before each one. New sessions show up on their own.`}
     >
+      {url && (
+        <div className="flex flex-wrap gap-2">
+          {calendarApps(url).map((app) => (
+            <ButtonAnchor
+              key={app.name}
+              variant="secondary"
+              href={app.href}
+              {...(app.href.startsWith('https:') && { target: '_blank', rel: 'noreferrer' })}
+            >
+              Add to {app.name}
+            </ButtonAnchor>
+          ))}
+        </div>
+      )}
+      <p className="type-caption text-muted">
+        Another app? Copy the link and add it as a calendar from URL. On Android, add it once in Google Calendar on a
+        computer and it syncs to your phone. Calendar apps refresh the feed every few hours.
+      </p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <input
           readOnly
