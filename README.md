@@ -73,6 +73,15 @@ docker compose -f docker-compose.prod.yml exec backend python manage.py createsu
 docker compose -f docker-compose.prod.yml --profile beat up -d
 ```
 
+Наружу сайт открывается через Cloudflare Tunnel. Туннель создаётся в Cloudflare Zero Trust (Networks → Tunnels) с
+Public hostname на `http://web:80`, его токен записывается в `.env.prod` как `TUNNEL_TOKEN`. Для домена в `.env.prod`
+`FRONTEND_URL`, `BACKEND_URL`, `CORS_ALLOWED_ORIGINS` и `CSRF_TRUSTED_ORIGINS` указывают на `https://домен`, а
+`DJANGO_SECURE_COOKIES=True` и `DRF_NUM_PROXIES=2`. Туннель запускается отдельным профилем:
+
+```bash
+docker compose -f docker-compose.prod.yml --profile tunnel up -d
+```
+
 Данные можно перенести из dev, не обращаясь к источникам повторно:
 
 ```bash

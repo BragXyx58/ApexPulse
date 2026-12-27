@@ -71,6 +71,15 @@ services:
       - "127.0.0.1:8080:80"
     restart: unless-stopped
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    env_file: .env.prod
+    depends_on:
+      - web
+    profiles: ["tunnel"]
+    restart: unless-stopped
+
 volumes:
   pgdata:
   reports:
