@@ -6,9 +6,13 @@ import { server } from './server'
 
 vi.mock('react-chartjs-2', () => import('./charts'))
 
+const pages = import.meta.glob('../pages/*Page.tsx')
+
 Element.prototype.scrollIntoView ??= () => undefined
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+
+beforeAll(() => Promise.all(Object.values(pages).map((load) => load())))
 
 afterEach(() => {
   cleanup()
