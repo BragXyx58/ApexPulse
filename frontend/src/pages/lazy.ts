@@ -1,0 +1,15 @@
+import { lazy } from 'react'
+
+export const AnalyticsPage = lazy(() => import('./AnalyticsPage'))
+export const BillingReturnPage = lazy(() => import('./BillingReturnPage'))
+export const DriverPage = lazy(() => import('./DriverPage'))
+export const EventPage = lazy(() => import('./EventPage'))
+export const LegalPage = lazy(() => import('./LegalPage'))
+export const PricingPage = lazy(() => import('./PricingPage'))
+export const ReportsPage = lazy(() => import('./ReportsPage'))
+export const ResultsPage = lazy(() => import('./ResultsPage'))
+export const RivalryPage = lazy(() => import('./RivalryPage'))
+export const SearchPage = lazy(() => import('./SearchPage'))
+export const SettingsPage = lazy(() => import('./SettingsPage'))
+export const StandingsPage = lazy(() => import('./StandingsPage'))
+export const TeamPage = lazy(() => import('./TeamPage'))

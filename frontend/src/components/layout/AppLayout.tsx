@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet, useMatch } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { cx } from '../../lib/cx'
@@ -16,7 +17,9 @@ export default function AppLayout() {
     >
       <Header />
       <MobileHeader overlay={Boolean(home)} />
-      <main className="flex-1">{ready && <Outlet />}</main>
+      <main className="flex-1">
+        <Suspense fallback={null}>{ready && <Outlet />}</Suspense>
+      </main>
       <Footer />
       {user && <TabBar />}
     </div>
