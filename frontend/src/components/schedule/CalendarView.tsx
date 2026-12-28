@@ -56,10 +56,10 @@ export default function CalendarView({
     <section className={cx('flex flex-col gap-2.5 lg:gap-[18px]', className)}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:gap-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-3 lg:flex-nowrap lg:gap-4">
             <Heading className="type-display-s text-fg lg:min-w-[164px] lg:type-display-l">{title}</Heading>
             {onMonthChange && (
-              <div className="flex gap-1">
+              <div className="ml-auto flex gap-1 lg:ml-0">
                 <IconButton
                   icon="chevron-left"
                   label="Previous month"
@@ -75,7 +75,7 @@ export default function CalendarView({
               </div>
             )}
             {onModeChange && (
-              <div className="ml-auto lg:ml-0">
+              <div className="w-full lg:w-auto">
                 <SegmentedControl
                   label="View"
                   options={[
@@ -84,6 +84,7 @@ export default function CalendarView({
                   ]}
                   value={mode}
                   onChange={onModeChange}
+                  block
                 />
               </div>
             )}
