@@ -2,6 +2,7 @@ import uuid
 
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils import timezone as tz
 
@@ -19,11 +20,17 @@ class UserManager(DjangoUserManager):
         return super().create_superuser(username, email, password, **extra_fields)
 
 
+def default_notify_minutes():
+    return [15]
+
+
 class User(AbstractUser):
     email = models.EmailField(unique=True)
     timezone = models.CharField(max_length=64, default="UTC")
     ics_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     consent_at = models.DateTimeField(null=True, blank=True)
+    notify_practice = models.BooleanField(default=False)
+    notify_minutes = ArrayField(models.PositiveSmallIntegerField(), default=default_notify_minutes, blank=True)
     theme_constructor = models.ForeignKey(
         "f1.Constructor", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

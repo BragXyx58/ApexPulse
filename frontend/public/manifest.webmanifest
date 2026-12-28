@@ -1,0 +1,18 @@
+{
+  "name": "ApexPulse",
+  "short_name": "ApexPulse",
+  "description": "Session times for F1, WEC, MotoGP, WSBK, DTM, IMSA, IndyCar and GT World Challenge Europe in one calendar.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c0d10",
+  "theme_color": "#0c0d10",
+  "related_applications": [{ "platform": "webapp", "url": "/manifest.webmanifest", "id": "https://apexpulse.pp.ua/" }],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

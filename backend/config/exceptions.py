@@ -43,6 +43,18 @@ class EmailUnavailable(exceptions.APIException):
     default_code = "email_unavailable"
 
 
+class PushUnavailable(exceptions.APIException):
+    status_code = 503
+    default_detail = "Notifications are not set up on the server."
+    default_code = "push_unavailable"
+
+
+class NoPushSubscription(exceptions.APIException):
+    status_code = 409
+    default_detail = "Turn on notifications on this device first."
+    default_code = "no_push_subscription"
+
+
 class InvalidSignature(exceptions.APIException):
     status_code = 400
     default_detail = "Signature check failed."

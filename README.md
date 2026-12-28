@@ -36,6 +36,16 @@ docker compose exec backend python manage.py createsuperuser
 `MONOBANK_TOKEN`, для писем со сбросом пароля SMTP (`EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_HOST_USER`,
 `EMAIL_HOST_PASSWORD`). Без них сайт работает, письма выводятся в лог бэкенда.
 
+Push-уведомлениям нужны ключи VAPID. Команда печатает новую пару, обе строки вставляются в `.env`, после чего
+бэкенд и Celery перезапускаются:
+
+```bash
+docker compose exec backend python manage.py generate_vapid_keys
+```
+
+Уведомления работают только на прод-сборке по HTTPS, где регистрируется service worker. Напоминания за 15 минут до
+сессий избранных серий отправляет Celery beat раз в минуту, тестовое уведомление отправляется из настроек.
+
 | Сервис | Адрес |
 |---|---|
 | Сайт | http://localhost:5173 |
@@ -60,6 +70,7 @@ docker compose exec backend python manage.py createsuperuser
 | `FRONTEND_URL`, `BACKEND_URL` | то же |
 | `DJANGO_SECURE_COOKIES` | `True`, когда сайт открыт по HTTPS |
 | `DRF_NUM_PROXIES` | `1` (nginx), с туннелем перед ним `2` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | ключи для пушей, после замены устройства надо подписать заново |
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build
@@ -147,6 +158,7 @@ backend/
   analytics/  аналитика гонок и Rivalry
   reports/    PDF-отчёты
   billing/    тарифы, подписки, monobank
+  notifications/  push-уведомления о сессиях
   config/     настройки, Celery, общие ошибки API
 frontend/
   src/pages/       страницы

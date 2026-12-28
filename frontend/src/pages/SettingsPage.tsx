@@ -4,6 +4,8 @@ import AccountCard from '../components/settings/AccountCard'
 import CalendarFeedCard from '../components/settings/CalendarFeedCard'
 import DeleteAccountCard from '../components/settings/DeleteAccountCard'
 import FavoritesCard from '../components/settings/FavoritesCard'
+import InstallAppCard from '../components/settings/InstallAppCard'
+import NotificationsCard from '../components/settings/NotificationsCard'
 import PasswordCard from '../components/settings/PasswordCard'
 import PremiumCard from '../components/settings/PremiumCard'
 import SubscriptionCard from '../components/settings/SubscriptionCard'
@@ -35,6 +37,8 @@ export default function SettingsPage() {
         <div className="flex flex-col gap-5">
           {user.is_premium ? <SubscriptionCard /> : <PremiumCard />}
           <CalendarFeedCard />
+          <NotificationsCard />
+          <InstallAppCard />
           <PasswordCard />
           <DeleteAccountCard />
         </div>

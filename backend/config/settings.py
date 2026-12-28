@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "analytics",
     "reports",
     "billing",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -137,6 +138,7 @@ REST_FRAMEWORK = {
         "ics": "60/hour",
         "webhook": "120/min",
         "report": "20/min",
+        "push_test": "3/min",
     },
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
     "NUM_PROXIES": env.int("DRF_NUM_PROXIES", default=None),
@@ -175,6 +177,11 @@ if BACKEND_URL:
 
 # --- Payments ---
 MONOBANK_TOKEN = env("MONOBANK_TOKEN", default="")
+
+# --- Push notifications ---
+VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
+VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:apex.pulse.supportt@gmail.com")
 
 # --- Data sources ---
 THESPORTSDB_API_KEY = env("THESPORTSDB_API_KEY", default="123")

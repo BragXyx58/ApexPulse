@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { freeUser, mclaren, premiumUser } from '../test/data'
 import { renderApp, signInAs } from '../test/render'
 import { server } from '../test/server'
@@ -97,5 +97,41 @@ describe('Settings', () => {
       'href',
       'https://outlook.live.com/calendar/0/addfromweb?url=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fics%2Ffeed.ics&name=ApexPulse',
     )
+  })
+
+  it('installs the app through the browser prompt', async () => {
+    signInAs(freeUser)
+    const { user } = renderApp('/settings')
+    const app = await card('App')
+
+    expect(app.getByText(/This browser cannot install sites/)).toBeInTheDocument()
+
+    const prompt = vi.fn(() => Promise.resolve())
+    const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt,
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    })
+    act(() => {
+      window.dispatchEvent(offer)
+    })
+
+    expect(offer.defaultPrevented).toBe(true)
+    await user.click(app.getByRole('button', { name: 'Install app' }))
+    expect(prompt).toHaveBeenCalledOnce()
+
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'))
+    })
+
+    expect(app.getByText(/ApexPulse is installed/)).toBeInTheDocument()
+  })
+
+  it('hides the install card inside the installed app', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(display-mode: standalone)' }))
+    signInAs(freeUser)
+    renderApp('/settings')
+
+    expect(await screen.findByRole('heading', { name: 'Calendar feed' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'App' })).not.toBeInTheDocument()
   })
 })

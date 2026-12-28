@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ApexPulse - own API",
-    "description": "sign up → log in → change time zone → schedule, event, search → F1 standings, drivers, teams, results, race control, favourites → .ics link and feed → plans, checkout and subscription → delete account",
+    "description": "sign up → log in → change time zone → schedule, event, search → F1 standings, drivers, teams, results, race control, favourites → .ics link and feed → push settings → plans, checkout and subscription → delete account",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -1224,6 +1224,211 @@
               "pm.test(\"403 favorite_series_limit\", () => {",
               "    pm.response.to.have.status(403);",
               "    pm.expect(pm.response.json().code).to.eql(\"favorite_series_limit\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Push settings",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/me/push/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "push",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 with reminder 15 minutes before\", () => {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.minutes).to.eql([15]);",
+              "    pm.expect(body.practice).to.eql(false);",
+              "    pm.expect(body.devices).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Push reminder times",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/push/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "push",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"minutes\": [15, 60], \"practice\": true}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 with both times\", () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().minutes).to.eql([60, 15]);",
+              "    pm.expect(pm.response.json().practice).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Push wrong time",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/push/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "push",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"minutes\": [45]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"400 for 45 minutes\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Push forget unknown device",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me/push/subscriptions/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "push",
+            "subscriptions",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"endpoint\": \"https://fcm.googleapis.com/fcm/send/unknown\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 and no devices\", () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().devices).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Test push without a device",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/me/push/test/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "me",
+            "push",
+            "test",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"409 without devices, or 503 without VAPID keys\", () => {",
+              "    pm.expect(pm.response.code).to.be.oneOf([409, 503]);",
+              "    pm.expect([\"no_push_subscription\", \"push_unavailable\"]).to.include(pm.response.json().code);",
               "});"
             ]
           }

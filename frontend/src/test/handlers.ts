@@ -16,11 +16,16 @@ import {
 
 export const tokens = { access: 'access-token', refresh: 'refresh-token' }
 
+export const PUSH_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'
+
 export const handlers = [
   http.get('/api/series/', () => HttpResponse.json(series)),
   http.get('/api/me/', () => HttpResponse.json(freeUser)),
   http.get('/api/me/favorites/', () => HttpResponse.json(favorites)),
   http.get('/api/me/ics/', () => HttpResponse.json({ url: 'http://localhost:3000/api/ics/feed.ics' })),
+  http.get('/api/me/push/', () =>
+    HttpResponse.json({ public_key: PUSH_KEY, practice: false, minutes: [15], devices: 0 }),
+  ),
   http.post('/api/auth/token/', () => HttpResponse.json(tokens)),
   http.post('/api/auth/logout/', () => new HttpResponse(null, { status: 204 })),
   http.post('/api/auth/register/', async ({ request }) => {
